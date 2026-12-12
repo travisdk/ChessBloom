@@ -11,7 +11,7 @@
   },
   "app": {
     "windows": [
-      { "title": "Zugwerk", "width": 1180, "height": 800, "minWidth": 900, "minHeight": 640, "fullscreen": true }
+      { "title": "ZugWerk", "width": 1180, "height": 800, "minWidth": 900, "minHeight": 640, "fullscreen": true }
     ],
     "security": {
       "csp": null

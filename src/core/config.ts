@@ -1,5 +1,5 @@
 // Single place for the app's working name and tunable constants.
-export const APP_NAME = 'Zugwerk';
+export const APP_NAME = 'ZugWerk';
 
 /**
  * Raw URL of curated-authors.json, fetched only when the user asks for an updated list (Settings). It points at a git
