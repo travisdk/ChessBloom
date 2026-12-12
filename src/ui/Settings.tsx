@@ -355,7 +355,7 @@ const backupFolder = () => documentDir().catch(() => homeDir());
 
 /**
  * A copy of everything the app has saved, put in the user's Documents folder as one file, and the way back: choose one
- * of those files and Zugwerk restarts with its content. What is there now is first saved as a backup of its own.
+ * of those files and ChessBloom restarts with its content. What is there now is first saved as a backup of its own.
  */
 function BackupSection() {
   const { t, repos, settings } = useApp();

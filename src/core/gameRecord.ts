@@ -74,7 +74,7 @@ export function levelsIn(rows: readonly Pick<GameListFields, 'level'>[]): number
 export function pgnFileName(g: { playedAt: number; id: number }): string {
   const d = new Date(g.playedAt);
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `zugwerk-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${g.id}.pgn`;
+  return `chessbloom-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${g.id}.pgn`;
 }
 
 /** Counts the moves of a game's UCI list (what a saved game stores as its moves). */

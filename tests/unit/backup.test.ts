@@ -7,27 +7,27 @@ import { backupFileName, backupPath, backupSize, writeBackup } from '../../src/d
 import { Repos } from '../../src/data/repositories';
 import { memoryDb } from './nodeDriver';
 
-const dir = mkdtempSync(join(tmpdir(), 'zugwerk-backup-'));
+const dir = mkdtempSync(join(tmpdir(), 'chessbloom-backup-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('backup file names', () => {
   it('carry the date and the minute, padded, so they sort in time order', () => {
-    expect(backupFileName(new Date(2026, 0, 5, 7, 3))).toBe('Zugwerk-backup-2026-01-05-0703.db');
-    expect(backupFileName(new Date(2026, 11, 11, 22, 15))).toBe('Zugwerk-backup-2026-12-11-2215.db');
+    expect(backupFileName(new Date(2026, 0, 5, 7, 3))).toBe('chessbloom-backup-2026-01-05-0703.db');
+    expect(backupFileName(new Date(2026, 11, 11, 22, 15))).toBe('chessbloom-backup-2026-12-11-2215.db');
   });
   it('are joined to the folder with its own separator, with or without a trailing one', () => {
     const d = new Date(2026, 11, 11, 22, 15);
-    expect(backupPath('/home/a/Dokumenter', d)).toBe('/home/a/Dokumenter/Zugwerk-backup-2026-12-11-2215.db');
-    expect(backupPath('/home/a/Dokumenter/', d)).toBe('/home/a/Dokumenter/Zugwerk-backup-2026-12-11-2215.db');
-    expect(backupPath('C:\\Users\\a\\Documents', d)).toBe('C:\\Users\\a\\Documents\\Zugwerk-backup-2026-12-11-2215.db');
+    expect(backupPath('/home/a/Dokumenter', d)).toBe('/home/a/Dokumenter/chessbloom-backup-2026-12-11-2215.db');
+    expect(backupPath('/home/a/Dokumenter/', d)).toBe('/home/a/Dokumenter/chessbloom-backup-2026-12-11-2215.db');
+    expect(backupPath('C:\\Users\\a\\Documents', d)).toBe('C:\\Users\\a\\Documents\\chessbloom-backup-2026-12-11-2215.db');
   });
 });
 
 describe('the name of a safety copy and the size shown', () => {
   it('a tag goes before the extension, and still starts like every backup so the list finds it', () => {
     const name = backupFileName(new Date(2026, 11, 11, 22, 15), 'before-restore');
-    expect(name).toBe('Zugwerk-backup-2026-12-11-2215-before-restore.db');
-    expect(name.startsWith('Zugwerk-backup-') && name.endsWith('.db')).toBe(true);
+    expect(name).toBe('chessbloom-backup-2026-12-11-2215-before-restore.db');
+    expect(name.startsWith('chessbloom-backup-') && name.endsWith('.db')).toBe(true);
     expect(backupPath('/d', new Date(2026, 11, 11, 22, 15), 'before-restore')).toBe('/d/' + name);
   });
   it('sizes are KB below a megabyte and MB above', () => {

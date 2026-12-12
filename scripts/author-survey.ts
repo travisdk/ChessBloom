@@ -29,7 +29,7 @@ import type { ChapterRow, IndexStore } from '../src/core/indexer.ts';
 import { parseStudyList } from '../src/core/lichess.ts';
 import type { LichessApi, StudyMeta } from '../src/core/lichess.ts';
 
-const UA = 'ZugWerk-author-survey/0.1 (chess opening trainer; one-off coverage research script)';
+const UA = 'ChessBloom-author-survey/0.1 (chess opening trainer; one-off coverage research script)';
 const RATE_WAIT_MS = 65_000;
 const RATE_ROUNDS = 3;
 const RECENT_MS = 730 * 86_400_000; // "current" = updated within the last 24 months

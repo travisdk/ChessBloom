@@ -90,8 +90,8 @@ test('Englund: the line stops where White plays on; the app offers to build on, 
   await page.screenshot({ path: 'docs/screenshots/23-build-on-preview.png', fullPage: true });
 
   // the choice was saved as the default in Settings
-  await page.evaluate(() => (window as unknown as { __zugwerk: { bump(): void } }).__zugwerk.bump());
-  const saved = await page.evaluate(async () => (await (window as unknown as { __zugwerk: { repos: { settings: { load(): Promise<{ playerLevel: string; levelChosen: boolean }> } } } }).__zugwerk.repos.settings.load()));
+  await page.evaluate(() => (window as unknown as { __chessbloom: { bump(): void } }).__chessbloom.bump());
+  const saved = await page.evaluate(async () => (await (window as unknown as { __chessbloom: { repos: { settings: { load(): Promise<{ playerLevel: string; levelChosen: boolean }> } } } }).__chessbloom.repos.settings.load()));
   expect(saved).toMatchObject({ playerLevel: 'strong', levelChosen: true });
 
   // add and learn: into the SAME opening, and Learn shows the new line
@@ -101,7 +101,7 @@ test('Englund: the line stops where White plays on; the app offers to build on, 
   await playExpected(page, 'black'); // and I play the new answer
   await expect(page.getByTestId('learn-move').filter({ hasText: 'Nc6' })).toBeVisible();
   const trees = await page.evaluate(async () => {
-    const z = (window as unknown as { __zugwerk: { repos: { openings: { list(): Promise<{ id: number; color: string }[]>; getTree(id: number, c: string): Promise<{ nodes: { san: string }[] }> } } } }).__zugwerk;
+    const z = (window as unknown as { __chessbloom: { repos: { openings: { list(): Promise<{ id: number; color: string }[]>; getTree(id: number, c: string): Promise<{ nodes: { san: string }[] }> } } } }).__chessbloom;
     const rows = await z.repos.openings.list();
     return { count: rows.length, sans: (await z.repos.openings.getTree(rows[0]!.id, rows[0]!.color)).nodes.map((n) => n.san).filter(Boolean) };
   });

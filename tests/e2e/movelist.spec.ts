@@ -8,7 +8,7 @@ import type { Route } from '../../src/ui/routes';
 import { chooseSide, continueAfterImport, dragMove, mockNetwork, playLearnLine } from './helpers';
 
 /** Screenshots for the review go here, outside the project. */
-const SHOTS = join(homedir(), 'Programmering/ClaudeCode/ZugWerk-screenshots/movelist');
+const SHOTS = join(homedir(), 'Programmering/ClaudeCode/ChessBloom-screenshots/movelist');
 
 /** A legal game of `n` half-moves, the same every run (a small fixed random generator; no castling, no promotion). */
 function gameOf(n: number, seed = 7): { ucis: string[]; sans: string[]; fen: string } {
@@ -39,10 +39,10 @@ function gameOf(n: number, seed = 7): { ucis: string[]; sans: string[]; fen: str
   return { ucis, sans, fen };
 }
 
-type Win = { __zugwerk: { go(r: Route): void } };
+type Win = { __chessbloom: { go(r: Route): void } };
 async function open(page: Page, r: Route) {
-  await page.waitForFunction(() => !!(window as unknown as { __zugwerk?: unknown }).__zugwerk);
-  await page.evaluate((route) => (window as unknown as Win).__zugwerk.go(route), r);
+  await page.waitForFunction(() => !!(window as unknown as { __chessbloom?: unknown }).__chessbloom);
+  await page.evaluate((route) => (window as unknown as Win).__chessbloom.go(route), r);
 }
 
 /** The columns and rows of the list, as measured on the screen. */

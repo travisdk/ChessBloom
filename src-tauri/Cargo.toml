@@ -1,12 +1,12 @@
 [package]
-name = "zugwerk"
+name = "chessbloom"
 version = "0.1.0"
 description = "Free, open source chess opening trainer"
 license = "AGPL-3.0-only"
 edition = "2021"
 
 [lib]
-name = "zugwerk_lib"
+name = "chessbloom_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

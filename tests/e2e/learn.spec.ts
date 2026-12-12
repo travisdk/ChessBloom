@@ -23,7 +23,7 @@ async function importEnglund(page: Page, side: 'white' | 'black') {
 
 const counts = (page: Page) =>
   page.evaluate(async () => {
-    const z = (window as unknown as { __zugwerk: { repos: { db: { select<T>(sql: string): Promise<T[]> } } } }).__zugwerk;
+    const z = (window as unknown as { __chessbloom: { repos: { db: { select<T>(sql: string): Promise<T[]> } } } }).__chessbloom;
     const n = async (t: string) => (await z.repos.db.select<{ n: number }>(`SELECT COUNT(*) AS n FROM ${t}`))[0]!.n;
     return { cards: await n('review_card'), log: await n('review_log'), learned: await n('learned_line') };
   });
@@ -125,7 +125,7 @@ test('flip the board with F: a move can be played on the flipped board, nothing 
 
   // the saved side is still white
   expect(await page.evaluate(async () => {
-    const z = (window as unknown as { __zugwerk: { repos: { openings: { list(): Promise<{ color: string }[]> } } } }).__zugwerk;
+    const z = (window as unknown as { __chessbloom: { repos: { openings: { list(): Promise<{ color: string }[]> } } } }).__chessbloom;
     return (await z.repos.openings.list())[0]!.color;
   })).toBe('white');
 

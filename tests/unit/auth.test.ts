@@ -101,7 +101,7 @@ describe('authorize URL', () => {
     expect(u.origin + u.pathname).toBe('https://lichess.org/oauth');
     expect(Object.fromEntries(u.searchParams)).toEqual({
       response_type: 'code',
-      client_id: 'zugwerk',
+      client_id: 'chessbloom',
       redirect_uri: 'http://127.0.0.1:5555/callback',
       code_challenge_method: 'S256',
       code_challenge: 'CH',
@@ -122,7 +122,7 @@ describe('login', () => {
     const form = new URLSearchParams(post.body);
     expect(form.get('grant_type')).toBe('authorization_code');
     expect(form.get('code')).toBe('CODE');
-    expect(form.get('client_id')).toBe('zugwerk');
+    expect(form.get('client_id')).toBe('chessbloom');
     expect(form.get('redirect_uri')).toBe('http://127.0.0.1:41234/callback');
     expect(await s256(form.get('code_verifier')!)).toBe(authz.searchParams.get('code_challenge'));
     expect(post.headers['Content-Type']).toBe('application/x-www-form-urlencoded');

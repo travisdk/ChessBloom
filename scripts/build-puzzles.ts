@@ -34,7 +34,7 @@ const fileArg = process.argv.indexOf('--file');
 
 async function download(dest: string) {
   console.log(`downloading ${URL_ZST} …`);
-  const res = await fetch(URL_ZST, { headers: { 'User-Agent': 'ZugWerk-data-build/0.1 (opening trainer; offline data build)' } });
+  const res = await fetch(URL_ZST, { headers: { 'User-Agent': 'ChessBloom-data-build/0.1 (opening trainer; offline data build)' } });
   if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
   await pipeline(Readable.fromWeb(res.body as never), createWriteStream(dest + '.part'));
   await rename(dest + '.part', dest); // a half-finished download is never mistaken for the file
@@ -180,7 +180,7 @@ async function main() {
     }
     manifest.sort((a, b) => a.family.localeCompare(b.family));
     await writeFile(join(OUT, 'manifest.json'), JSON.stringify(manifest));
-    await writeFile(join(OUT, 'LICENSE'), 'Puzzles are from the Lichess puzzle database, https://database.lichess.org/#puzzles\nReleased under Creative Commons CC0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/\nThe selection (by opening, popularity and rating) and the compact file format are Zugwerk\'s.\n');
+    await writeFile(join(OUT, 'LICENSE'), 'Puzzles are from the Lichess puzzle database, https://database.lichess.org/#puzzles\nReleased under Creative Commons CC0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/\nThe selection (by opening, popularity and rating) and the compact file format are ChessBloom\'s.\n');
     console.log(`wrote ${out.size} files to ${OUT}`);
     return;
   }

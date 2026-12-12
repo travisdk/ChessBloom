@@ -125,7 +125,7 @@ export function gamePgn(g: GameState, info: GameInfo): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   game.headers = new Map(
     Object.entries({
-      Event: info.event ?? 'ZugWerk game',
+      Event: info.event ?? 'ChessBloom game',
       Date: `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`,
       White: info.white,
       Black: info.black,

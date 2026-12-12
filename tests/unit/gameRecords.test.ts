@@ -61,7 +61,7 @@ describe('sortGames, levels, file names and UCI lists', () => {
   });
   it('makes a file name from the start date and the id', () => {
     const d = new Date(2026, 2, 4, 12).getTime();
-    expect(pgnFileName({ playedAt: d, id: 7 })).toBe('zugwerk-2026-03-04-7.pgn');
+    expect(pgnFileName({ playedAt: d, id: 7 })).toBe('chessbloom-2026-03-04-7.pgn');
   });
   it('reads stored UCI lists and treats anything else as no moves', () => {
     expect(parseUcis('["e2e4","e7e5"]')).toEqual(['e2e4', 'e7e5']);

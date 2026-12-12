@@ -40,7 +40,7 @@ interface TestConfig {
   /** Replace the chess engine with a scripted one (deterministic end-to-end tests). */
   engineMock?: (fen: string, opts?: AnalyseOptions) => Analysis;
 }
-const testConfig = (): TestConfig | undefined => (window as unknown as { __ZUGWERK_TEST__?: TestConfig }).__ZUGWERK_TEST__;
+const testConfig = (): TestConfig | undefined => (window as unknown as { __CHESSBLOOM_TEST__?: TestConfig }).__CHESSBLOOM_TEST__;
 
 export function App({ repos, catalog, initial }: { repos: Repos; catalog: Catalog; initial: Settings }) {
   const [settings, setSettings] = useState(initial);
@@ -130,7 +130,7 @@ export function App({ repos, catalog, initial }: { repos: Repos; catalog: Catalo
   const t = useMemo(() => makeT(settings.language), [settings.language]);
   useEffect(() => {
     // test-only: open a screen directly (e.g. a long game) without playing it out by hand
-    if (testConfig()) (window as unknown as { __zugwerk?: unknown }).__zugwerk = { repos, bump, go };
+    if (testConfig()) (window as unknown as { __chessbloom?: unknown }).__chessbloom = { repos, bump, go };
   }, [repos, bump, go]);
   setSoundEnabled(settings.sound);
 

@@ -164,15 +164,15 @@ pub fn percent_decode(s: &str) -> String {
 fn page(ok: bool, lang: &str) -> String {
     let da = lang == "da";
     let (title, text) = match (ok, da) {
-        (true, true) => ("Du er logget ind", "Du kan lukke denne fane og vende tilbage til ZugWerk."),
-        (true, false) => ("You are signed in", "You can close this tab and go back to ZugWerk."),
-        (false, true) => ("Login blev ikke gennemført", "Du kan lukke denne fane og prøve igen i ZugWerk."),
-        (false, false) => ("Sign-in was not completed", "You can close this tab and try again in ZugWerk."),
+        (true, true) => ("Du er logget ind", "Du kan lukke denne fane og vende tilbage til ChessBloom."),
+        (true, false) => ("You are signed in", "You can close this tab and go back to ChessBloom."),
+        (false, true) => ("Login blev ikke gennemført", "Du kan lukke denne fane og prøve igen i ChessBloom."),
+        (false, false) => ("Sign-in was not completed", "You can close this tab and try again in ChessBloom."),
     };
     let mark = if ok { "✓" } else { "!" };
     let color = if ok { "#3b7d3b" } else { "#a05a00" };
     format!(
-        "<!doctype html><html lang=\"{lang}\"><head><meta charset=\"utf-8\"><title>ZugWerk</title>\
+        "<!doctype html><html lang=\"{lang}\"><head><meta charset=\"utf-8\"><title>ChessBloom</title>\
 <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
 <style>body{{font-family:system-ui,sans-serif;background:#f4f1ea;color:#262421;display:grid;place-items:center;min-height:100vh;margin:0}}\
 main{{background:#fff;border-radius:16px;padding:2.5rem 3rem;text-align:center;box-shadow:0 4px 24px #0002;max-width:28rem}}\

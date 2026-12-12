@@ -9,7 +9,7 @@ import type { UciTransport } from '../../src/core/engine';
  * The package is an ES module project, so the engine file is copied next to its .wasm under a .cjs name.
  */
 export function realStockfishTransport(): UciTransport {
-  const dir = mkdtempSync(join(tmpdir(), 'zugwerk-sf-'));
+  const dir = mkdtempSync(join(tmpdir(), 'chessbloom-sf-'));
   const src = join(process.cwd(), 'public/stockfish');
   copyFileSync(join(src, 'stockfish-19-lite-single.js'), join(dir, 'sf.cjs'));
   copyFileSync(join(src, 'stockfish-19-lite-single.wasm'), join(dir, 'sf.wasm'));

@@ -3,7 +3,7 @@ import type { SqlDriver } from './driver';
 /** The name of a backup file: sorts by time, and never clashes with an earlier one made in another minute. */
 export function backupFileName(now: Date, tag = ''): string {
   const p = (n: number) => String(n).padStart(2, '0');
-  return `Zugwerk-backup-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}${tag ? `-${tag}` : ''}.db`;
+  return `chessbloom-backup-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}${tag ? `-${tag}` : ''}.db`;
 }
 
 /** The folder and the file name joined with the separator the folder already uses. */

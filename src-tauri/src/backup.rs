@@ -5,14 +5,15 @@
 //! backup next to the data file, and the next start of the app (`apply_pending_restore`, before the page opens the
 //! data) puts it in place. Either the whole backup is in place or nothing has changed; there is no half restore.
 
+use crate::migrate::OLD_BACKUP_PREFIX;
 use serde::Serialize;
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use tauri::Manager;
 
-/// The data file inside the app's config folder (the SQL plugin puts `sqlite:zugwerk.db` there).
-const DATA_FILE: &str = "zugwerk.db";
+/// The data file inside the app's config folder (the SQL plugin puts `sqlite:chessbloom.db` there).
+pub const DATA_FILE: &str = "chessbloom.db";
 /// The chosen backup, waiting for the next start.
 const PENDING_FILE: &str = "restore-pending.db";
 /// Every backup file starts with this.
@@ -28,7 +29,7 @@ pub struct BackupInfo {
 
 /// A backup name is a plain file name made by the app: no folders, no `..`.
 pub fn valid_backup_name(name: &str) -> bool {
-    name.starts_with("Zugwerk-backup-")
+    (name.starts_with("chessbloom-backup-") || name.starts_with(OLD_BACKUP_PREFIX))
         && name.ends_with(".db")
         && !name.contains('/')
         && !name.contains('\\')
@@ -132,7 +133,7 @@ mod tests {
     use super::*;
 
     fn temp(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("zugwerk-backup-test-{}-{name}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("chessbloom-backup-test-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&d);
         fs::create_dir_all(&d).unwrap();
         d
@@ -145,25 +146,26 @@ mod tests {
 
     #[test]
     fn only_names_made_by_the_app_are_accepted() {
-        assert!(valid_backup_name("Zugwerk-backup-2026-12-11-2215.db"));
-        assert!(!valid_backup_name("../Zugwerk-backup-1.db"));
-        assert!(!valid_backup_name("Zugwerk-backup-../../x.db"));
-        assert!(!valid_backup_name("sub/Zugwerk-backup-1.db"));
-        assert!(!valid_backup_name("Zugwerk-backup-1.db\\x"));
+        assert!(valid_backup_name(&format!("{OLD_BACKUP_PREFIX}2026-12-11-2215.db")));
+        assert!(valid_backup_name("chessbloom-backup-2026-12-11-2215.db"));
+        assert!(!valid_backup_name("../chessbloom-backup-1.db"));
+        assert!(!valid_backup_name("chessbloom-backup-../../x.db"));
+        assert!(!valid_backup_name("sub/chessbloom-backup-1.db"));
+        assert!(!valid_backup_name("chessbloom-backup-1.db\\x"));
         assert!(!valid_backup_name("other.db"));
-        assert!(!valid_backup_name("Zugwerk-backup-1.txt"));
+        assert!(!valid_backup_name("chessbloom-backup-1.txt"));
     }
 
     #[test]
     fn lists_real_backups_and_leaves_other_files_out() {
         let d = temp("list");
-        sqlite_file(&d.join("Zugwerk-backup-2026-12-11-2215.db"), b"x");
-        fs::write(d.join("Zugwerk-backup-2026-12-11-2216.db"), b"not sqlite at all, long enough").unwrap();
+        sqlite_file(&d.join("chessbloom-backup-2026-12-11-2215.db"), b"x");
+        fs::write(d.join("chessbloom-backup-2026-12-11-2216.db"), b"not sqlite at all, long enough").unwrap();
         fs::write(d.join("notes.txt"), b"hello").unwrap();
-        fs::create_dir(d.join("Zugwerk-backup-dir.db")).unwrap();
+        fs::create_dir(d.join("chessbloom-backup-dir.db")).unwrap();
         let found = list_in(&d);
         assert_eq!(found.len(), 1);
-        assert_eq!(found[0].name, "Zugwerk-backup-2026-12-11-2215.db");
+        assert_eq!(found[0].name, "chessbloom-backup-2026-12-11-2215.db");
         assert_eq!(found[0].size, 17);
         assert!(list_in(&d.join("missing")).is_empty());
     }
@@ -172,23 +174,23 @@ mod tests {
     fn a_staged_backup_replaces_the_data_at_the_next_start_and_nothing_before() {
         let docs = temp("docs");
         let config = temp("config");
-        sqlite_file(&docs.join("Zugwerk-backup-2026-12-11-2215.db"), b"backup");
+        sqlite_file(&docs.join("chessbloom-backup-2026-12-11-2215.db"), b"backup");
         sqlite_file(&config.join(DATA_FILE), b"current");
-        fs::write(config.join("zugwerk.db-wal"), b"old wal").unwrap();
-        fs::write(config.join("zugwerk.db-shm"), b"old shm").unwrap();
+        fs::write(config.join("chessbloom.db-wal"), b"old wal").unwrap();
+        fs::write(config.join("chessbloom.db-shm"), b"old shm").unwrap();
 
-        stage_in(&docs, &config, "Zugwerk-backup-2026-12-11-2215.db").unwrap();
+        stage_in(&docs, &config, "chessbloom-backup-2026-12-11-2215.db").unwrap();
         // staged only: the data in use is untouched
         assert!(fs::read(config.join(DATA_FILE)).unwrap().ends_with(b"current"));
         assert!(config.join(PENDING_FILE).is_file());
 
         assert!(apply_pending_in(&config).unwrap());
         assert!(fs::read(config.join(DATA_FILE)).unwrap().ends_with(b"backup"));
-        assert!(!config.join("zugwerk.db-wal").exists());
-        assert!(!config.join("zugwerk.db-shm").exists());
+        assert!(!config.join("chessbloom.db-wal").exists());
+        assert!(!config.join("chessbloom.db-shm").exists());
         assert!(!config.join(PENDING_FILE).exists());
         // the backup file itself stays where it is
-        assert!(docs.join("Zugwerk-backup-2026-12-11-2215.db").is_file());
+        assert!(docs.join("chessbloom-backup-2026-12-11-2215.db").is_file());
         // and the next start has nothing to do
         assert!(!apply_pending_in(&config).unwrap());
     }
@@ -197,10 +199,10 @@ mod tests {
     fn a_bad_choice_stages_nothing() {
         let docs = temp("bad-docs");
         let config = temp("bad-config");
-        fs::write(docs.join("Zugwerk-backup-1.db"), b"this is not a SQLite file, only text").unwrap();
-        assert!(stage_in(&docs, &config, "Zugwerk-backup-1.db").is_err());
+        fs::write(docs.join("chessbloom-backup-1.db"), b"this is not a SQLite file, only text").unwrap();
+        assert!(stage_in(&docs, &config, "chessbloom-backup-1.db").is_err());
         assert!(stage_in(&docs, &config, "../x.db").is_err());
-        assert!(stage_in(&docs, &config, "Zugwerk-backup-9.db").is_err());
+        assert!(stage_in(&docs, &config, "chessbloom-backup-9.db").is_err());
         assert!(!config.join(PENDING_FILE).exists());
         assert!(!apply_pending_in(&config).unwrap());
     }

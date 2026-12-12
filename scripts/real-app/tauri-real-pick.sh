@@ -9,7 +9,7 @@ CARD_X=$1; CARD_Y=$2; FILE=$3; OUT=$4
 mkdir -p "$OUT/xdg"
 export XDG_DATA_HOME=$OUT/xdg/data XDG_CONFIG_HOME=$OUT/xdg/config XDG_CACHE_HOME=$OUT/xdg/cache
 cd "$(dirname "$0")/../../src-tauri"
-./target/debug/zugwerk > "$OUT/app.log" 2>&1 &
+./target/debug/chessbloom > "$OUT/app.log" 2>&1 &
 APP=$!
 sleep 10
 xdotool mousemove 712 34 click 1; sleep 1.5

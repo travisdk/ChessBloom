@@ -246,7 +246,7 @@ test('problem children list and review in Learn', async ({ page }) => {
   await expect(page.getByTestId('line-done')).toBeVisible();
   await page.getByTestId('nav-home').click();
   await page.evaluate(async () => {
-    const z = (window as unknown as { __zugwerk: { repos: { db: { execute(sql: string): Promise<unknown> } }; bump(): void } }).__zugwerk;
+    const z = (window as unknown as { __chessbloom: { repos: { db: { execute(sql: string): Promise<unknown> } }; bump(): void } }).__chessbloom;
     await z.repos.db.execute('UPDATE review_card SET fails = 4 WHERE node_idx = 1');
     z.bump();
   });

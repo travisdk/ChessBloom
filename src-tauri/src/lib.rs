@@ -1,4 +1,5 @@
 mod backup;
+mod migrate;
 mod oauth;
 mod secrets;
 mod selftest;
@@ -6,6 +7,8 @@ mod selftest;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // first of all: brings the data over from before the rename, ahead of everything that opens a folder
+        .plugin(migrate::init())
         .manage(oauth::OAuthState::default())
         .plugin(tauri_plugin_sql::Builder::default().build())
         .plugin(tauri_plugin_opener::init())
@@ -29,5 +32,5 @@ pub fn run() {
             selftest::selftest_done
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Zugwerk");
+        .expect("error while running ChessBloom");
 }
