@@ -50,7 +50,7 @@ export function RepertoirePage() {
             ) : (
               <div className="card-grid mine">
                 {mine.map((o) => (
-                  <OpeningCard key={o.id} o={o} stats={data.stats.get(o.id)} newAllowance={newAllowance} coverage={data.coverages.get(o.id)?.coverage} />
+                  <OpeningCard key={o.id} o={o} stats={data.stats.get(o.id)} newAllowance={newAllowance} coverage={data.coverages.get(o.id)?.coverage} removable />
                 ))}
               </div>
             )}

@@ -11,8 +11,8 @@ export type Route =
   /** Import. `prefill` opens the repertoire import with that text; `kind` picks the card (repertoire is the default). */
   | { name: 'add'; prefill?: string; kind?: ImportKind }
   | { name: 'learn'; id: number; focusNode?: number }
-  /** `free`: go on past today's limit for new moves ("continue anyway"). */
-  | { name: 'drill'; ids?: number[]; free?: boolean }
+  /** `free`: go on past today's limit for new moves ("continue anyway"). `practice`: every move, due or not. */
+  | { name: 'drill'; ids?: number[]; free?: boolean; practice?: boolean }
   /** Tactics puzzles from an opening: a catalog path with a colour, or one of the user's own openings. */
   | { name: 'tactics'; path?: string[]; color?: Color; openingId?: number }
   /** The guide that builds a repertoire from what is played; path and colour prefill the first step. */

@@ -86,6 +86,19 @@ describe('drill planning', () => {
     expect([...p.items[0]!.ask].map((i) => o.tree.nodes[i]!.san).sort()).toEqual(['Ba4', 'Bb5', 'e4']);
   });
 
+  it('extra practice asks every learned move, due or not, and ignores the daily limit', () => {
+    const o = makeOpening();
+    for (const c of o.cards.values()) c.state = { ...reviewCard(c.state, 'good', NOW, 0.9).card, due: NOW + 20 * DAY };
+    o.cards.get(idOf(o, 'c3'))!.state = newCardState(NOW);
+    expect(planDrill([o], { now: NOW, newPerDay: 0, newDoneToday: 0 }).items).toHaveLength(0);
+    const p = planDrill([o], { now: NOW, newPerDay: 0, newDoneToday: 0, practice: true });
+    expect(p.totalReviews).toBe(5);
+    expect(p.totalNew).toBe(1);
+    const asked = p.items.flatMap((it) => [...it.ask]);
+    expect(new Set(asked).size).toBe(6);
+    expect(asked).toHaveLength(6);
+  });
+
   it('covers both variants when both have due cards, shared moves asked once', () => {
     const o = makeOpening();
     for (const c of o.cards.values()) c.state = { ...reviewCard(c.state, 'good', NOW - 9 * DAY, 0.9).card, due: NOW + 20 * DAY };

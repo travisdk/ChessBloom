@@ -193,9 +193,19 @@ test('add a pasted PGN, learn it, then drill it with a right and a wrong answer'
   await expect(page.getByTestId('summary')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId('summary')).toContainText('6 of 7');
   await page.getByTestId('summary-done').click();
-  // nothing left today
-  await expect(page.getByTestId('train-now')).toBeDisabled();
+  // nothing left today, but the user can still practise
+  await expect(page.getByTestId('train-now')).toHaveText('Practise anyway');
   await expect(page.getByTestId('today-count')).toHaveText('0');
+
+  // the opening's own Train button works too, and the session asks the learned moves again
+  await page.getByTestId('nav-repertoire').click();
+  await page.getByTestId('opening-card').getByRole('button', { name: 'Train' }).click();
+  await expect(page.getByTestId('drill-prompt')).toHaveAttribute('data-phase', 'ask', { timeout: 15_000 });
+  await expect(page.getByTestId('drill-progress')).toContainText('of 7');
+
+  await page.getByTestId('nav-home').click();
+  await page.getByTestId('train-now').click();
+  await expect(page.getByTestId('drill-prompt')).toHaveAttribute('data-phase', 'ask', { timeout: 15_000 });
 });
 
 test('importing a Lichess chapter link offers to follow its author', async ({ page }) => {

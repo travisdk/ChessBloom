@@ -2,9 +2,10 @@ import type { OpeningStats, UserOpeningRow } from '../data/repositories';
 import { useApp } from './app';
 import { ProgressBar } from './components';
 import { isLowCoverage } from './extendUi';
+import { RemoveOpening } from './RemoveOpening';
 
 /** One of the user's openings, with progress and a Learn / Train button. */
-export function OpeningCard({ o, stats, newAllowance, coverage }: { o: UserOpeningRow; stats?: OpeningStats; newAllowance: number; coverage?: number }) {
+export function OpeningCard({ o, stats, newAllowance, coverage, removable }: { o: UserOpeningRow; stats?: OpeningStats; newAllowance: number; coverage?: number; removable?: boolean }) {
   const { t, go } = useApp();
   const trainable = (stats?.dueToday ?? 0) + Math.min(stats?.newCards ?? 0, newAllowance);
   return (
@@ -32,10 +33,11 @@ export function OpeningCard({ o, stats, newAllowance, coverage }: { o: UserOpeni
             {t('learn')}
           </button>
         ) : (
-          <button className="btn primary" disabled={trainable === 0} onClick={() => go({ name: 'drill', ids: [o.id] })}>
+          <button className="btn primary" onClick={() => go({ name: 'drill', ids: [o.id], practice: trainable === 0 })}>
             {t('train')}
           </button>
         )}
+        {removable && <RemoveOpening id={o.id} />}
       </div>
     </div>
   );

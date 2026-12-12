@@ -86,6 +86,8 @@ export const en = {
   planNew: "new moves within today's limit",
   planTactics: 'tactics puzzles to solve',
   planDone: "You're done for today. Well done, come back tomorrow.",
+  practiseAnyway: 'Practise anyway',
+  practiseAnytime: 'Practise any time',
   planContinue: 'Continue anyway ({n} more new moves)',
   moveToday: 'move to practise today',
   movesToday: 'moves to practise today',

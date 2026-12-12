@@ -58,13 +58,17 @@ export function Home() {
 
   let due = 0;
   let fresh = 0;
+  let learned = 0;
   for (const s of data?.stats.values() ?? []) {
     due += s.dueToday;
     fresh += s.newCards;
+    learned += s.learned;
   }
   const tactics = tacticsQuota(data?.dueTactics ?? 0, data?.tacticsDone ?? 0, settings.tacticsPerDay);
   const plan = todayPlan({ dueToday: due, newCards: fresh, newPerDay: settings.newPerDay, newDoneToday: data?.newToday ?? 0, tactics });
   const todays = plan.total;
+  // with nothing due, Start still trains: extra practice of what has been learned
+  const practice = plan.done && learned > 0;
   const hasOpenings = (data?.rows.length ?? 0) > 0;
   const showTrain = hasOpenings || tactics > 0;
   const white = data?.rows.filter((r) => r.color === 'white').length ?? 0;
@@ -160,8 +164,8 @@ export function Home() {
             </p>
           )}
           <div className="plan-actions">
-            <button className="btn primary huge" disabled={plan.done} onClick={() => go({ name: 'drill' })} data-testid="train-now">
-              {t('trainNow')}
+            <button className="btn primary huge" disabled={plan.done && !practice} onClick={() => go({ name: 'drill', practice })} data-testid="train-now">
+              {practice ? t('practiseAnyway') : t('trainNow')}
             </button>
             {plan.done && plan.extraNew > 0 && (
               <button className="btn" onClick={() => go({ name: 'drill', free: true })} data-testid="continue-anyway">

@@ -6,7 +6,7 @@ import { hasPuzzles } from '../data/puzzleStore';
 import { fensAlong } from '../core/tree';
 import { useApp } from './app';
 import { Board } from './Board';
-import { ExternalLink, Page, ProgressBar, TrashIcon, YouAreIn } from './components';
+import { ExternalLink, Page, ProgressBar, YouAreIn } from './components';
 import { useAsync } from './hooks';
 import { lineStatuses } from '../core/dailyPlan';
 import type { LineStatus } from '../core/dailyPlan';
@@ -26,11 +26,11 @@ import { PositionActions } from './PositionActions';
 import { modelLineOf } from '../core/modelGames';
 import { ModelGamesPanel } from './ModelGames';
 import { OwnGamesButton } from './OwnGames';
+import { RemoveOpening } from './RemoveOpening';
 
 /** One opening with its three phases: Learn, Drill, Play (later). */
 export function OpeningPage({ id, switchColor }: { id: number; switchColor?: boolean }) {
   const { repos, catalog, t, go, bump, version, settings } = useApp();
-  const [confirming, setConfirming] = useState(false);
   const [switching, setSwitching] = useState(switchColor ?? false);
   const [duplicate, setDuplicate] = useState(false);
   // the line whose model games are open (looked up only when opened)
@@ -70,6 +70,7 @@ export function OpeningPage({ id, switchColor }: { id: number; switchColor?: boo
   return (
     <Page
       title={row.name}
+      actions={<RemoveOpening id={id} onRemoved={() => go({ name: 'home' })} />}
       subtitle={
         <>
           {row.author && (
@@ -96,9 +97,9 @@ export function OpeningPage({ id, switchColor }: { id: number; switchColor?: boo
               <span>{t('phaseLearn')}</span>
               <small>{t('phaseLearnHint')}</small>
             </button>
-            <button className="btn primary huge" disabled={trainable === 0} onClick={() => go({ name: 'drill', ids: [id] })} data-testid="phase-drill">
+            <button className="btn primary huge" disabled={trainable === 0 && !stats?.learned} onClick={() => go({ name: 'drill', ids: [id], practice: trainable === 0 })} data-testid="phase-drill">
               <span>{t('phaseDrill')}</span>
-              <small>{trainable > 0 ? t('dueCount', { n: trainable }) : t('nothingDueShort')}</small>
+              <small>{trainable > 0 ? t('dueCount', { n: trainable }) : stats?.learned ? t('practiseAnytime') : t('nothingDueShort')}</small>
             </button>
             {family && hasPuzzles(family) && (
               <button className="btn huge" onClick={() => go({ name: 'tactics', openingId: id })} data-testid="phase-tactics">
@@ -183,31 +184,6 @@ export function OpeningPage({ id, switchColor }: { id: number; switchColor?: boo
             )}
           </section>
           )}
-          <section>
-            {!confirming ? (
-              <button className="btn ghost danger" onClick={() => setConfirming(true)} aria-label={t('remove')} title={t('remove')} data-testid="remove-opening">
-                <TrashIcon />
-              </button>
-            ) : (
-              <div className="confirm">
-                <span>{t('removeConfirm')}</span>
-                <button
-                  className="btn danger"
-                  onClick={async () => {
-                    await repos.openings.remove(id);
-                    bump();
-                    go({ name: 'home' });
-                  }}
-                  data-testid="confirm-remove"
-                >
-                  {t('removeYes')}
-                </button>
-                <button className="btn ghost" onClick={() => setConfirming(false)}>
-                  {t('cancel')}
-                </button>
-              </div>
-            )}
-          </section>
         </div>
       </div>
     </Page>

@@ -96,6 +96,26 @@ test('choose Black with the picker, see it under Black, switch colour with a con
   await expect(page.getByRole('heading', { name: 'My repertoire' })).toBeVisible();
 });
 
+test('an opening can be removed from the repertoire page, after a confirmation', async ({ page }) => {
+  await page.goto('/');
+  await openCaroAdvance(page);
+  await page.getByTestId('learn-this').first().click();
+  await continueAfterImport(page);
+  await expect(page.getByTestId('learn-board')).toBeVisible();
+  await page.getByTestId('nav-repertoire').click();
+
+  const card = page.getByTestId('opening-card');
+  await card.getByTestId('remove-opening').click();
+  await expect(card).toContainText('Remove it and its progress?');
+  await card.getByRole('button', { name: 'Cancel' }).click();
+  await expect(card).toHaveCount(1);
+
+  await card.getByTestId('remove-opening').click();
+  await card.getByTestId('confirm-remove').click();
+  await expect(card).toHaveCount(0);
+  await expect(page.getByTestId('rep-black-empty')).toBeVisible();
+});
+
 test('"Learn" uses the chosen colour, even for a chapter written for the other side', async ({ page }) => {
   await page.goto('/');
   await openCaroAdvance(page);

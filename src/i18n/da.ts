@@ -85,6 +85,8 @@ export const da: Partial<Record<keyof typeof en, string>> = {
   planNew: 'nye træk inden for dagens grænse',
   planTactics: 'taktikopgaver',
   planDone: 'Du er færdig for i dag. Godt gået, kom tilbage i morgen.',
+  practiseAnyway: 'Træn alligevel',
+  practiseAnytime: 'Træn når du vil',
   planContinue: 'Fortsæt alligevel ({n} flere nye træk)',
   moveToday: 'træk at øve i dag',
   movesToday: 'træk at øve i dag',
