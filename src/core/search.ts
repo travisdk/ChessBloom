@@ -1,4 +1,5 @@
 import type { Catalog, CatalogGroup } from './catalog';
+import { ecoMatches, ecoQuery } from './eco';
 import { approxSubstringDistance, levenshtein, normalizeText } from './text';
 
 export interface SearchHit {
@@ -66,6 +67,7 @@ export function searchCatalog(
 ): SearchHit[] {
   const q = normalizeText(query);
   if (q.length < 2) return [];
+  const eco = ecoQuery(query);
   const qTokens = q.split(' ');
   const qCollapsed = q.replace(/ /g, '');
   const hits: SearchHit[] = [];
@@ -89,6 +91,23 @@ export function searchCatalog(
       score += (4 - it.group.path.length) * 0.05 + Math.min(it.group.count, 200) / 10000;
       if (boostKeys.has(it.group.key)) score += 0.5;
       hits.push({ group: it.group, score });
+    }
+  }
+  if (eco) {
+    // an ECO code: every group with a line under that code, the groups named by the code itself first; the name
+    // search above stays, so "e4" or "c5" still find openings by name
+    const byKey = new Map(hits.map((h) => [h.group.key, h]));
+    for (const it of indexOf(catalog)) {
+      if (!ecoMatches(it.group.ecos, eco)) continue;
+      const own = ecoMatches(it.group.opening.eco, eco);
+      const score = 2 + (own ? 0.5 : 0) + (eco.exact && it.group.opening.eco.toUpperCase() === eco.prefix ? 0.3 : 0) + (4 - it.group.path.length) * 0.05 + Math.min(it.group.count, 200) / 10000;
+      const prev = byKey.get(it.group.key);
+      if (prev) prev.score = Math.max(prev.score, score);
+      else {
+        const hit = { group: it.group, score };
+        byKey.set(it.group.key, hit);
+        hits.push(hit);
+      }
     }
   }
   hits.sort((a, b) => b.score - a.score || a.group.title.length - b.group.title.length);

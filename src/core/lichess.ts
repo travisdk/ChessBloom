@@ -135,6 +135,28 @@ export class LichessApi {
     return parseStudyList(await res.text());
   }
 
+  /** When an account was made (ms): there are no games of it before that. */
+  async accountCreatedAt(username: string): Promise<number> {
+    const res = await this.fetchOk('GET', `${LICHESS_BASE}/api/user/${encodeURIComponent(username)}`, { Accept: 'application/json' });
+    const createdAt = (JSON.parse(await res.text()) as { createdAt?: unknown }).createdAt;
+    if (typeof createdAt !== 'number') throw new LichessError('Lichess gave no creation date for the account', res.status);
+    return createdAt;
+  }
+
+  /**
+   * All games of the user that started in a span of time, one JSON object per line with the PGN inside. No `max`: with
+   * it Lichess leaves out games in the middle of the span, so a list cannot be read page by page.
+   */
+  async userGames(username: string, q: { perfs: readonly string[]; since?: number; until?: number }): Promise<string> {
+    const params = new URLSearchParams({ perfType: q.perfs.join(','), pgnInJson: 'true', clocks: 'false', evals: 'false', opening: 'true' });
+    if (q.since !== undefined) params.set('since', String(q.since));
+    if (q.until !== undefined) params.set('until', String(q.until));
+    const res = await this.fetchOk('GET', `${LICHESS_BASE}/api/games/user/${encodeURIComponent(username)}?${params}`, {
+      Accept: 'application/x-ndjson',
+    });
+    return res.text();
+  }
+
   /** Cheap change check: the Last-Modified header of the study export. */
   async studyLastModified(studyId: string): Promise<string | null> {
     const res = await this.fetchOk('HEAD', `${LICHESS_BASE}/api/study/${studyId}.pgn`);

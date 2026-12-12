@@ -1,7 +1,7 @@
 import type { HttpClient, HttpResponse } from '../core/lichess';
 import { isTauri } from './drivers';
 
-const USER_AGENT = 'Zugwerk/0.1 (open source chess opening trainer)';
+const USER_AGENT = 'ChessBloom/0.1 (open source chess opening trainer)';
 
 /** HTTP for Lichess calls: Tauri's HTTP plugin on desktop (no CORS, real User-Agent), fetch in a browser. */
 export function createHttp(): HttpClient {

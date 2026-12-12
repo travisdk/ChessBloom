@@ -1,4 +1,4 @@
-# Zugwerk
+# ChessBloom
 
 A free, open source chess opening trainer (Tauri 2 + React + TypeScript, AGPL-3.0).
 
@@ -8,36 +8,43 @@ A free, open source chess opening trainer (Tauri 2 + React + TypeScript, AGPL-3.
 pnpm install
 pnpm dev          # web UI in the browser
 pnpm tauri dev    # desktop app
-pnpm test         # unit tests (vitest)
-pnpm e2e          # Playwright flows, all network mocked
+pnpm test         # unit tests (vitest, tests/unit)
+pnpm e2e          # Playwright flows (tests/e2e), all network mocked
 cargo test --lib  # in src-tauri: Rust unit tests
 pnpm tauri build  # release build
 ```
 
 ## Signing in with Lichess
 
-Lichess' opening explorer needs a logged-in user, so Zugwerk has a **Sign in with Lichess** button
+Lichess' opening explorer needs a logged-in user, so ChessBloom has a **Sign in with Lichess** button
 (Settings, and right where the move statistics would be). Signing in is free and gives you:
 
 - move statistics from the opening explorer,
 - access to unlisted studies you open by link,
 - faster loading of studies (higher rate limits).
 
-Zugwerk asks for **no permissions** (no OAuth scopes): it cannot see private data or act on your
+ChessBloom asks for **no permissions** (no OAuth scopes): it cannot see private data or act on your
 behalf. Everything else in the app works without signing in.
 
-How it works: OAuth2 Authorization Code with PKCE (S256) as a public client (`client_id=zugwerk`,
-no secret). Zugwerk opens Lichess in your browser, receives the redirect on a temporary server on
+How it works: OAuth2 Authorization Code with PKCE (S256) as a public client (`client_id=chessbloom`,
+no secret). ChessBloom opens Lichess in your browser, receives the redirect on a temporary server on
 `127.0.0.1` (random free port, closed right after, gives up after 3 minutes), exchanges the code for
 a token and asks Lichess for your username. **Sign out** revokes the token at Lichess and deletes it
 locally. If Lichess ever answers 401, you are simply signed out and the friendly prompt returns.
 
 **Where the token lives:** in the operating system's keychain (Secret Service on Linux, Credential
 Manager on Windows, Keychain on macOS), never in plain text in the database. If no keychain is
-available it is kept in Zugwerk's own local data instead, and Settings says so. A token from older
+available it is kept in ChessBloom's own local data instead, and Settings says so. A token from older
 versions in the database is moved into the keychain at startup. Under *Advanced* in Settings you can
 paste a personal token instead; it is stored the same way (and is not revoked on sign out, since it
 is yours).
+
+### Your own games
+
+The first time you are signed in, ChessBloom asks whether it should fetch your own games. If you say yes, your blitz,
+rapid, classical and correspondence games (no bullet, no variants) are saved as the collection "Lichess: <name>", and
+new ones are fetched each time ChessBloom starts. They show up under Games and in "Your games from this position" on the
+Analysis screen. Settings has the on/off switch, "Sync now", and a button that removes the fetched games again.
 
 ## Repertoire, colours, explanations and tactics
 
@@ -149,12 +156,12 @@ Stockfish 19 as **WebAssembly, the "lite" single-threaded build** from
 [stockfish.js](https://github.com/nmrugg/stockfish.js) (GPL-3.0, compatible with this project's
 AGPL-3.0), in `public/stockfish/` with its licence text, running in a Web Worker so the screen never
 freezes. The multi-threaded build needs `SharedArrayBuffer`, which requires special HTTP headers
-(cross-origin isolation); the desktop web view does not offer it (`zugwerk --engine-selftest` reports
+(cross-origin isolation); the desktop web view does not offer it (`chessbloom --engine-selftest` reports
 `sab=undefined` on WebKitGTK), so the single-threaded build is the one that works everywhere. The lite
 net is far stronger than any human and loads in a fraction of a second (1.8 MB). `src/core/engine.ts`
 is the only place that knows UCI; the rest of the app uses `analyse()`, which tests replace with a mock.
 
-`zugwerk --engine-selftest` starts the app, runs the engine on a mate in one inside the system web
+`chessbloom --engine-selftest` starts the app, runs the engine on a mate in one inside the system web
 view, prints `ENGINE-SELFTEST OK ...` and exits: a way to check an installed or freshly built app.
 
 ## Curated authors
@@ -164,15 +171,15 @@ The app suggests a short list of Lichess study authors (`src/data/curated-author
 ## Linux packages
 
 `pnpm tauri build` produces `.deb`, `.rpm`, an AppImage and a pacman package. **On Debian, Ubuntu and
-Linux Mint the `.deb` is recommended** (`sudo apt install ./Zugwerk_0.1.0_amd64.deb`).
+Linux Mint the `.deb` is recommended** (`sudo apt install ./chessbloom_0.1.0_amd64.deb`).
 
 The AppImage's runtime has the FUSE library built in; it needs a `fusermount` or `fusermount3` program
 (package `fuse3` or `fuse`, present on Mint), **not** `libfuse2`. If it still does not start:
 
 - With **AppImageLauncher** installed, starting any AppImage opens its *Desktop Integration* window
   first and nothing else happens until you answer it (*Run once* or *Integrate and run*). This is what
-  looked like "does not start" while testing here. To skip it: `APPIMAGELAUNCHER_DISABLE=1 ./Zugwerk_*.AppImage`.
-- Without FUSE at all: `./Zugwerk_*.AppImage --appimage-extract-and-run` (or `APPIMAGE_EXTRACT_AND_RUN=1`).
+  looked like "does not start" while testing here. To skip it: `APPIMAGELAUNCHER_DISABLE=1 ./chessbloom_*.AppImage`.
+- Without FUSE at all: `./chessbloom_*.AppImage --appimage-extract-and-run` (or `APPIMAGE_EXTRACT_AND_RUN=1`).
 - Building the AppImage can hang at the `linuxdeploy` step when AppImageLauncher's binfmt handler
   intercepts it; build with `APPIMAGE_EXTRACT_AND_RUN=1 pnpm tauri build`.
 
@@ -198,7 +205,7 @@ pnpm data:puzzles     # src/data/puzzles/
 ```
 
 `data:wikibooks` fetches the book through the MediaWiki API, one page at a time with a pause, with
-a descriptive User-Agent (set `ZUGWERK_CONTACT` to the project's repository URL) and respecting
+a descriptive User-Agent (set `CHESSBLOOM_CONTACT` to the project's repository URL) and respecting
 `maxlag` and `Retry-After`. It plays the moves in each page title to get the position (so
 transpositions find the text too), cleans the HTML to short prose (no templates, tables, diagrams,
 references, edit links or navigation boxes; about 1200 characters at most; stubs are skipped) and

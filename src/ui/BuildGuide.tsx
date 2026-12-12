@@ -17,7 +17,8 @@ import type { StoredChapter, UserOpeningRow } from '../data/repositories';
 import { loadWikiIndex } from '../data/wikibooks';
 import type { Key } from '../i18n';
 import { useApp } from './app';
-import { Page, ProgressBar } from './components';
+import { useClosePage } from './keepAlive';
+import { Page, ProgressBar, TrashIcon } from './components';
 import { ColorPicker } from './color';
 import { useAsync } from './hooks';
 import { LEVEL_KEY } from './levelText';
@@ -36,6 +37,7 @@ type Phase = 'steps' | 'running' | 'preview' | 'cancelled' | 'empty' | 'error';
 
 export function BuildPage({ path: initialPath, color: initialColor }: { path?: string[]; color?: Color }) {
   const { catalog, repos, settings, setSetting, t, go, bump, engine, makeExplorer, auth, authState } = useApp();
+  const closePage = useClosePage();
   const [path, setPath] = useState<string[] | undefined>(initialPath);
   const group: CatalogGroup | undefined = path ? getGroup(catalog, path) : undefined;
   const [color, setColor] = useState<Color>(initialColor ?? (group ? suggestColor(group.opening) : 'white'));
@@ -130,6 +132,7 @@ export function BuildPage({ path: initialPath, color: initialColor }: { path?: s
     };
     const id = await saveBuilt(repos, tree, { name: name.trim() || group.title, catalogOpeningId: group.opening.id, choices }, Date.now());
     bump();
+    closePage();
     go({ name: 'learn', id });
   }
 
@@ -421,8 +424,8 @@ export function TreeView({ tree, id, busy, onRemove, onSwap }: { tree: BuiltTree
               ) : (
                 <>
                   <span className="muted small">{t('previewShare', { pct: Math.max(1, Math.round(c.prob * 100)) })}</span>
-                  <button className="link-button danger" disabled={busy} onClick={() => onRemove(c.id)} aria-label={t('previewRemoveLabel', { move: c.san })} data-testid="tree-remove">
-                    {t('previewRemove')}
+                  <button className="link-button danger" disabled={busy} onClick={() => onRemove(c.id)} aria-label={t('previewRemoveLabel', { move: c.san })} title={t('previewRemoveLabel', { move: c.san })} data-testid="tree-remove">
+                    <TrashIcon />
                   </button>
                 </>
               )}

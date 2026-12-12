@@ -6,3 +6,6 @@ test-results
 playwright-report
 *.log
 scripts/.cache
+
+# output of the probes in scripts/real-app
+*.probe

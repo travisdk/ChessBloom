@@ -75,6 +75,8 @@ export interface CatalogGroup {
   children: CatalogGroup[];
   /** All openings at or below this group. */
   count: number;
+  /** Every ECO code of the openings at or below this group, sorted. */
+  ecos: string[];
 }
 
 export interface Catalog {
@@ -175,7 +177,7 @@ export function buildCatalog(raw: RawOpening[]): Catalog {
     const pool = exact.length ? exact : list;
     const rep = pool.reduce((a, b) => (b.moves.length < a.moves.length ? b : a));
     const title = path.length === 1 ? path[0]! : `${path[0]}: ${path.slice(1).join(', ')}`;
-    groups.set(key, { path, key, title, opening: rep, children: [], count: list.length });
+    groups.set(key, { path, key, title, opening: rep, children: [], count: list.length, ecos: [...new Set(list.map((o) => o.eco))].sort() });
   }
   for (const g of groups.values()) {
     if (g.path.length === 1) families.push(g);

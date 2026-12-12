@@ -1,3 +1,4 @@
+import type { GameSync } from './gameSync';
 import { createContext, useContext } from 'react';
 import type { Catalog } from '../core/catalog';
 import type { AuthState, LichessAuth } from '../core/auth';
@@ -11,6 +12,7 @@ import type { TFunc } from '../i18n';
 import type { Route } from './routes';
 
 export interface AppCtx {
+  gameSync: GameSync;
   repos: Repos;
   catalog: Catalog;
   settings: Settings;

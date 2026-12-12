@@ -11,6 +11,7 @@ import type { UserOpeningRow } from '../data/repositories';
 import { canImport, chapterEndFen, importCandidates, prepareCandidates } from '../data/importer';
 import type { ImportCandidate } from '../data/importer';
 import { useApp } from './app';
+import { useClosePage } from './keepAlive';
 import { Page } from './components';
 import { ImportNotice } from './ImportNotice';
 import { SideChoice } from './color';
@@ -28,6 +29,7 @@ interface Loaded {
 
 export function AddPage({ prefill, kind: kindFromRoute }: { prefill?: string; kind?: ImportKind }) {
   const app = useApp();
+  const closePage = useClosePage();
   const { catalog, repos, api, t, go, bump, reindex, authState } = app;
   const [kind, setKind] = useState<ImportKind>(prefill ? 'repertoire' : (kindFromRoute ?? 'repertoire'));
   const [text, setText] = useState(prefill ?? '');
@@ -168,6 +170,7 @@ export function AddPage({ prefill, kind: kindFromRoute }: { prefill?: string; ki
     if (loaded?.author && !(await repos.authors.isFollowed(loaded.author))) {
       setFollowAsk({ author: loaded.author, next });
     } else {
+      closePage();
       go({ name: 'learn', id: next });
     }
   }
@@ -201,7 +204,10 @@ export function AddPage({ prefill, kind: kindFromRoute }: { prefill?: string; ki
             setNotice(undefined);
             void afterImport(next);
           }}
-          onCleanUp={() => go({ name: 'cleanup', id: notice.next })}
+          onCleanUp={() => {
+            closePage();
+            go({ name: 'cleanup', id: notice.next });
+          }}
         />
       </Page>
     );
@@ -223,13 +229,17 @@ export function AddPage({ prefill, kind: kindFromRoute }: { prefill?: string; ki
               onClick={async () => {
                 await repos.authors.follow(followAsk.author, Date.now());
                 reindex();
+                closePage();
                 go({ name: 'learn', id: followAsk.next });
               }}
               data-testid="follow-yes"
             >
               {t('followYes')}
             </button>
-            <button className="btn huge" onClick={() => go({ name: 'learn', id: followAsk.next })} data-testid="follow-no">
+            <button className="btn huge" onClick={() => {
+              closePage();
+              go({ name: 'learn', id: followAsk.next });
+            }} data-testid="follow-no">
               {t('followNo')}
             </button>
           </div>

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { ImportCancelled, PackedNotSupported, importPgnFile, readPgnParts } from '../core/libraryImport';
+import { ImportCancelled, PackedNotSupported, importEstimate, importPgnFile, readPgnParts, sameNameImports, timeLeft } from '../core/libraryImport';
 import type { ImportProgress } from '../core/libraryImport';
 import type { LibraryGame, LibrarySearch } from '../data/repositories';
 import { useApp } from './app';
+import { TrashIcon } from './components';
 import { useAsync } from './hooks';
 
 /** What an import can start from: a file, or text that was pasted. */
@@ -13,7 +14,7 @@ export type ImportSource = { file: File } | { text: string };
  * file in parts, so a big file (and a .pgn.gz) is fine. `start` begins an import at once (a file the user already picked).
  */
 export function LibraryImport({ start }: { start?: ImportSource }) {
-  const { repos, t, bump, go, setSetting } = useApp();
+  const { repos, t, bump, go, setSetting, catalog } = useApp();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState<ImportProgress | undefined>();
   const [message, setMessage] = useState('');
@@ -21,22 +22,42 @@ export function LibraryImport({ start }: { start?: ImportSource }) {
   const cancel = useRef({ aborted: false });
   const fileRef = useRef<HTMLInputElement>(null);
   const started = useRef(false);
+  const startedAt = useRef(0);
+  const [ask, setAsk] = useState<{ source: ImportSource; name: string; ids: number[] } | undefined>();
 
+  /** Starts an import, unless a collection with the same name is already there: then the user is asked first. */
   async function importSource(source: ImportSource) {
+    const label = 'file' in source ? source.file.name.replace(/\.gz$/i, '').replace(/\.pgn$/i, '') : t('libraryPastedName');
+    const chosen = name.trim() || label;
+    const same = sameNameImports(await repos.library.imports(), chosen);
+    if (same.length > 0) {
+      setAsk({ source, name: chosen, ids: same.map((i) => i.id) });
+      if (fileRef.current) fileRef.current.value = '';
+      return;
+    }
+    await runImport(source, chosen, []);
+  }
+
+  /** The import itself. The collections it replaces are removed only after the new one is complete. */
+  async function runImport(source: ImportSource, chosen: string, replace: number[]) {
+    setAsk(undefined);
     cancel.current = { aborted: false };
     setMessage('');
     setImported(0);
     setBusy({ done: 0 });
-    const label = 'file' in source ? source.file.name.replace(/\.gz$/i, '').replace(/\.pgn$/i, '') : t('libraryPastedName');
+    startedAt.current = Date.now();
     try {
       const parts = 'file' in source ? readPgnParts(source.file) : source.text;
-      const report = await importPgnFile(repos.library, name.trim() || label, parts, {
+      const report = await importPgnFile(repos.library, chosen, parts, {
         now: Date.now,
         onProgress: (p) => setBusy(p),
         signal: cancel.current,
+        totalSize: 'file' in source ? source.file.size : source.text.length,
+        catalog,
       });
       if (report.imported === 0) setMessage(t('libraryNoGames'));
       else {
+        for (const id of replace) await repos.library.removeImport(id);
         setImported(report.imported);
         setMessage(report.skipped > 0 ? `${t('libraryImported', { n: report.imported })} ${t('librarySkipped', { n: report.skipped })}` : t('libraryImported', { n: report.imported }));
       }
@@ -70,6 +91,7 @@ export function LibraryImport({ start }: { start?: ImportSource }) {
       {busy ? (
         <div className="row-actions" role="status" data-testid="library-progress">
           <span>{busy.done === 0 ? t('libraryReading') : t('libraryImporting', { done: busy.done })}</span>
+          <Speed progress={busy} since={startedAt.current} />
           <button className="btn ghost small" onClick={() => (cancel.current.aborted = true)} data-testid="library-cancel">
             {t('libraryCancel')}
           </button>
@@ -99,6 +121,22 @@ export function LibraryImport({ start }: { start?: ImportSource }) {
       <p className="muted small" data-testid="library-help">
         {t('libraryHelp')}
       </p>
+      {ask && (
+        <div className="login-card" role="alert" data-testid="library-duplicate">
+          <p>{t('libraryDuplicate', { name: ask.name })}</p>
+          <div className="row-actions">
+            <button className="btn primary" onClick={() => void runImport(ask.source, ask.name, ask.ids)} data-testid="library-replace">
+              {t('libraryReplace')}
+            </button>
+            <button className="btn ghost" onClick={() => void runImport(ask.source, ask.name, [])} data-testid="library-add-again">
+              {t('libraryAddAgain')}
+            </button>
+            <button className="btn ghost" onClick={() => setAsk(undefined)} data-testid="library-dup-cancel">
+              {t('cancel')}
+            </button>
+          </div>
+        </div>
+      )}
       {message && (
         <p className="muted small" role="status" data-testid="library-message">
           {message}
@@ -119,6 +157,8 @@ export function LibraryImport({ start }: { start?: ImportSource }) {
 export function LibrarySection() {
   const { repos, t, version, bump, go } = useApp();
   const imports = useAsync(() => repos.library.imports(), [version]);
+  const [askRemove, setAskRemove] = useState<number | undefined>();
+  const [removing, setRemoving] = useState(false);
   return (
     <section className="library" aria-label={t('gamesTabCollection')} data-testid="library">
       <p className="muted">{t('libraryIntro')}</p>
@@ -140,9 +180,33 @@ export function LibrarySection() {
               <span>
                 {i.name} · {t('libraryGames', { n: i.games })}
               </span>
-              <button className="btn ghost small" onClick={() => void repos.library.removeImport(i.id).then(bump)} data-testid="library-remove">
-                {t('libraryRemove')}
-              </button>
+              {askRemove !== i.id ? (
+                <button className="btn ghost small danger" onClick={() => setAskRemove(i.id)} data-testid="library-remove" aria-label={t('libraryRemove')} title={t('libraryRemove')}>
+                  <TrashIcon />
+                </button>
+              ) : (
+                <span className="confirm-inline" role="alert" data-testid="library-remove-confirm">
+                  {t('libraryRemoveAsk', { name: i.name, n: i.games })}{' '}
+                  <button
+                    className="btn primary small danger"
+                    disabled={removing}
+                    onClick={() => {
+                      setRemoving(true);
+                      void repos.library.removeImport(i.id).then(() => {
+                        setRemoving(false);
+                        setAskRemove(undefined);
+                        bump();
+                      });
+                    }}
+                    data-testid="library-remove-yes"
+                  >
+                    {removing ? t('libraryRemoving') : t('libraryRemoveYes')}
+                  </button>{' '}
+                  <button className="btn ghost small" disabled={removing} onClick={() => setAskRemove(undefined)}>
+                    {t('cancel')}
+                  </button>
+                </span>
+              )}
             </li>
           ))}
         </ul>
@@ -152,15 +216,21 @@ export function LibrarySection() {
 }
 
 function LibrarySearchBox() {
-  const { repos, t, go } = useApp();
+  const { repos, t, go, version, bump } = useApp();
   const [q, setQ] = useState({ player: '', opening: '', year: '' });
   const [found, setFound] = useState<LibraryGame[] | undefined>();
+  const [askDelete, setAskDelete] = useState<number | undefined>();
   async function search() {
     const year = Number(q.year);
     const query: LibrarySearch = { player: q.player, opening: q.opening, year: Number.isInteger(year) && year > 0 ? year : undefined };
     setFound(await repos.library.search(query));
   }
   const set = (patch: Partial<typeof q>) => setQ((s) => ({ ...s, ...patch }));
+  // the newest games are shown at once, so the collection is never an empty page; Search narrows them down
+  useEffect(() => {
+    void search();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version]);
   return (
     <div className="library-search" data-testid="library-search">
       <div className="row-actions">
@@ -186,14 +256,44 @@ function LibrarySearchBox() {
         </p>
       )}
       {found && found.length > 0 && (
+        <p className="muted small" data-testid="library-hint">
+          {t('libraryClickHint')}
+        </p>
+      )}
+      {found && found.length > 0 && (
         <ul className="library-results" data-testid="library-results">
           {found.map((g) => (
-            <li key={g.id}>
+            <li key={g.id} className="row-actions">
               <button className="btn ghost small" onClick={() => go({ name: 'libraryGame', id: g.id })} data-testid="library-game">
                 {g.white} – {g.black}
                 {g.year ? ` · ${g.year}` : ''} · {g.result}
+                {g.eco ? ` · ${g.eco}` : ''}
                 {g.opening ? ` · ${g.opening}` : ''}
               </button>
+              {askDelete !== g.id ? (
+                <button className="btn ghost small danger" onClick={() => setAskDelete(g.id)} data-testid="library-game-delete" aria-label={t('delete')} title={t('delete')}>
+                  <TrashIcon />
+                </button>
+              ) : (
+                <span className="confirm-inline" role="alert" data-testid="library-game-confirm">
+                  {t('gameDeleteAsk')}{' '}
+                  <button
+                    className="btn primary small danger"
+                    onClick={() =>
+                      void repos.library.removeGame(g.id).then(() => {
+                        setAskDelete(undefined);
+                        bump();
+                      })
+                    }
+                    data-testid="library-game-yes"
+                  >
+                    {t('gameDeleteYes')}
+                  </button>{' '}
+                  <button className="btn ghost small" onClick={() => setAskDelete(undefined)}>
+                    {t('cancel')}
+                  </button>
+                </span>
+              )}
             </li>
           ))}
         </ul>
@@ -222,5 +322,19 @@ export function StarredMastersSection() {
         </ul>
       )}
     </section>
+  );
+}
+
+/** How fast the import goes and how long it probably takes still, once there is enough to tell. */
+function Speed({ progress, since }: { progress: ImportProgress; since: number }) {
+  const { t } = useApp();
+  const est = importEstimate(progress.done, Date.now() - since, progress.fraction);
+  if (!est) return null;
+  const left = est.secondsLeft !== undefined ? timeLeft(est.secondsLeft) : undefined;
+  return (
+    <span className="muted small" data-testid="library-speed">
+      {t('libraryRate', { n: est.perSecond })}
+      {left && ` · ${t(left.unit === 'seconds' ? 'libraryLeftSeconds' : 'libraryLeftMinutes', { n: left.n })}`}
+    </span>
   );
 }

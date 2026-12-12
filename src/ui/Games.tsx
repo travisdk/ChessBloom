@@ -8,7 +8,7 @@ import type { Color } from '../core/types';
 import type { Key } from '../i18n';
 import { useApp } from './app';
 import { copyText } from './clipboard';
-import { Empty, Page } from './components';
+import { Empty, Page, TrashIcon } from './components';
 import { useAsync } from './hooks';
 import { LibrarySection, StarredMastersSection } from './Library';
 
@@ -185,8 +185,8 @@ function MyGames() {
                     {copied === g.id ? t('copiedPgn') : t('copyPgn')}
                   </button>
                   {askDelete !== g.id ? (
-                    <button className="btn ghost small danger" onClick={() => setAskDelete(g.id)} data-testid="game-delete">
-                      {t('delete')}
+                    <button className="btn ghost small danger" onClick={() => setAskDelete(g.id)} data-testid="game-delete" aria-label={t('delete')} title={t('delete')}>
+                      <TrashIcon />
                     </button>
                   ) : (
                     <span className="confirm-inline" role="alert" data-testid="game-delete-confirm">

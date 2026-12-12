@@ -4,6 +4,7 @@ import { DrillSession, planDrill } from '../core/drill';
 import type { MoveVerdict } from '../core/moveJudge';
 import type { DrillOpening, SessionSummary } from '../core/drill';
 import { useApp } from './app';
+import { useCloseWhenLeft } from './keepAlive';
 import { Board } from './Board';
 import { Page, ProgressBar, YouAreIn } from './components';
 import { isLowCoverage } from './extendUi';
@@ -30,7 +31,7 @@ interface Loaded {
   tactics: PuzzleCardRow[];
 }
 
-export function DrillPage({ ids, free = false }: { ids?: number[]; free?: boolean }) {
+export function DrillPage({ ids, free = false, practice = false }: { ids?: number[]; free?: boolean; practice?: boolean }) {
   const { repos, settings, go, bump } = useApp();
   const [stage, setStage] = useState<'openings' | 'tactics'>('openings');
   const [gen, setGen] = useState(0);
@@ -45,9 +46,9 @@ export function DrillPage({ ids, free = false }: { ids?: number[]; free?: boolea
     }
     const openings = await repos.cards.loadAll(pool, trees);
     // lines are mixed, and some start in the middle: a new mix each time the session is opened
-    const plan = blendPlan(planDrill(openings, { now, newPerDay: free ? Infinity : settings.newPerDay, newDoneToday: await repos.cards.newStartedToday(now) }), seededRandom(Math.floor(Math.random() * 2 ** 32)));
+    const plan = blendPlan(planDrill(openings, { now, newPerDay: free ? Infinity : settings.newPerDay, newDoneToday: await repos.cards.newStartedToday(now), practice }), seededRandom(Math.floor(Math.random() * 2 ** 32)));
     let tactics: PuzzleCardRow[] = [];
-    if (!ids && !free) {
+    if (!ids && !free && !practice) {
       const due = await repos.puzzles.due(now);
       tactics = due.slice(0, tacticsQuota(due.length, await repos.puzzles.reviewsToday(now), settings.tacticsPerDay));
     }
@@ -60,16 +61,21 @@ export function DrillPage({ ids, free = false }: { ids?: number[]; free?: boolea
     go({ name: 'home' });
   };
   if (data.tactics.length > 0 && (stage === 'tactics' || data.session.plan.items.length === 0)) return <DueTactics rows={data.tactics} onFinish={finishTactics} />;
-  if (data.session.plan.items.length === 0) return <NothingToDo onHome={() => go({ name: 'home' })} />;
+  if (data.session.plan.items.length === 0) return <NothingToDo onHome={() => go({ name: 'home' })} onPractise={!practice && [...data.openings.values()].some((o) => o.cards.size > 0) ? () => go({ name: 'drill', ids, practice: true }) : undefined} />;
   return <DrillBody key={gen} loaded={data} onTactics={data.tactics.length > 0 ? () => setStage('tactics') : undefined} onReload={() => setGen((g) => g + 1)} />;
 }
 
-function NothingToDo({ onHome }: { onHome: () => void }) {
+function NothingToDo({ onHome, onPractise }: { onHome: () => void; onPractise?: () => void }) {
   const { t } = useApp();
   return (
     <Page title={t('nothingDueTitle')}>
       <div className="panel narrow">
         <p className="lead">{t('nothingDue')}</p>
+        {onPractise && (
+          <button className="btn huge" onClick={onPractise} data-testid="practise-anyway">
+            {t('practiseAnyway')}
+          </button>
+        )}
         <button className="btn primary huge" onClick={onHome}>
           {t('backHome')}
         </button>
@@ -242,6 +248,8 @@ function DrillBody({ loaded, onTactics, onReload }: { loaded: Loaded; onTactics?
     [hint, showMe, quit, phase, explaining],
   );
 
+  // a finished session is not kept: the next "Train now" is a new one. With puzzles still to come, it stays.
+  useCloseWhenLeft(phase === 'done' && !onTactics);
   const progress = session.progress;
   const interactive = useMemo(
     () => (!explaining && (phase === 'ask' || phase === 'revealed') ? { color: orientation, onMove: (orig: string, dest: string) => handleMove(orig, dest) } : null),

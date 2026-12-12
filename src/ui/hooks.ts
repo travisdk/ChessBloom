@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { usePageShown } from './keepAlive';
 
 /** Run an async loader whenever deps change; returns undefined while loading. */
 export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): { data: T | undefined; error: unknown } {
@@ -19,7 +20,9 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): { data: T | 
 
 /** Keyboard shortcuts; ignores typing in inputs. */
 export function useKeys(handlers: Record<string, (e: KeyboardEvent) => void>, deps: unknown[] = []) {
+  const shown = usePageShown();
   useEffect(() => {
+    if (!shown) return;
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
@@ -39,5 +42,5 @@ export function useKeys(handlers: Record<string, (e: KeyboardEvent) => void>, de
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, [...deps, shown]);
 }

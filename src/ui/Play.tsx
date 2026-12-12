@@ -30,6 +30,7 @@ import type { Color } from '../core/types';
 import type { PlayedGameInput, PlayedGameRow } from '../data/repositories';
 import type { Key } from '../i18n';
 import { useApp } from './app';
+import { usePageShown } from './keepAlive';
 import { Board } from './Board';
 import { copyText } from './clipboard';
 import { BoardBar, useFlip } from './color';
@@ -88,12 +89,14 @@ const REASON_KEY: Record<EndReason, Key> = {
 };
 
 export function PlayPage({ route }: { route: PlayRoute }) {
-  const { repos, t, go } = useApp();
+  const { repos, t } = useApp();
   const [setup, setSetup] = useState<Setup | undefined>();
   const [prefs, setPrefs] = useState<Prefs | undefined>();
   const [round, setRound] = useState(0); // a new game is a new component, so nothing is left over from the last one
   // continuing an unfinished game: undefined while loading, null when it is no longer there (or already finished)
   const [resumed, setResumed] = useState<Setup | null | undefined>();
+  /** A new game was asked for from a continued one: the setup is shown from then on. */
+  const [leftResumed, setLeftResumed] = useState(false);
   useEffect(() => {
     if (route.resumeId === undefined) return;
     setResumed(undefined);
@@ -107,10 +110,10 @@ export function PlayPage({ route }: { route: PlayRoute }) {
       setPrefs({ ...saved, start, openingId: route.openingId ?? saved.openingId });
     });
   }, [repos, route.fen, route.openingId]);
-  if (route.resumeId !== undefined) {
+  if (route.resumeId !== undefined && !leftResumed) {
     if (resumed === undefined) return <main className="page" />;
     if (resumed === null) return <Page title={t('playTitle')}><p className="muted" data-testid="game-missing">{t('gameNotFound')}</p></Page>;
-    return <PlayGame key={`resume-${route.resumeId}`} setup={resumed} onNew={() => go({ name: 'play' })} onAgain={() => go({ name: 'play' })} />;
+    return <PlayGame key={`resume-${route.resumeId}`} setup={resumed} onNew={() => setLeftResumed(true)} onAgain={() => setLeftResumed(true)} />;
   }
   if (!prefs) return <main className="page" />;
   const start = (s: Setup) => {
@@ -178,7 +181,7 @@ export async function makeSetup(repos: ReturnType<typeof useApp>['repos'], route
 
 function SetupScreen({ route, prefs, onPrefs, onStart }: { route: PlayRoute; prefs: Prefs; onPrefs: (p: Prefs) => void; onStart: (s: Setup) => void }) {
   const { repos, t, go, version, authState } = useApp();
-  const openings = useAsync(() => repos.openings.list(), []);
+  const openings = useAsync(() => repos.openings.list(), [version]);
   const games = useAsync(() => repos.games.list(), [version]);
   const unfinished = (games.data ?? []).filter((g) => g.status === 'ongoing');
   const [error, setError] = useState(false);
@@ -321,7 +324,7 @@ function SetupScreen({ route, prefs, onPrefs, onStart }: { route: PlayRoute; pre
 // ---------------------------------------------------------------- the game
 
 function PlayGame({ setup, onNew, onAgain }: { setup: Setup; onNew: () => void; onAgain: (s: Setup) => void }) {
-  const { t, go, repos, engine, catalog, makeExplorer, authState, bump, settings } = useApp();
+  const { t, go, repos, engine, catalog, makeExplorer, authState, bump, settings, version } = useApp();
   const me = setup.userColor;
   const colRef = useRef<HTMLDivElement>(null);
   const boardH = useBoardHeight(colRef);
@@ -351,8 +354,9 @@ function PlayGame({ setup, onNew, onAgain }: { setup: Setup; onNew: () => void; 
   const last = game.moves.at(-1);
 
   // ---- the opponent
+  const shown = usePageShown();
   useEffect(() => {
-    if (over || turn === me) return;
+    if (over || turn === me || !shown) return;
     let alive = true;
     setThinking(true);
     setFailed(false);
@@ -393,7 +397,7 @@ function PlayGame({ setup, onNew, onAgain }: { setup: Setup; onNew: () => void; 
     };
     // the opponent moves when the game changes (a move, an undo, the end)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [game.moves.length, over, retry]);
+  }, [game.moves.length, over, retry, shown]);
 
   // sounds, and the clock gets its increment when a move is made
   const lenRef = useRef(game.moves.length);
@@ -413,7 +417,7 @@ function PlayGame({ setup, onNew, onAgain }: { setup: Setup; onNew: () => void; 
 
   // ---- the clock
   useEffect(() => {
-    if (!setup.clock || over) return;
+    if (!setup.clock || over || !shown) return; // the clocks stand while the game is not on screen
     let prev = Date.now();
     const timer = setInterval(() => {
       const now = Date.now();
@@ -426,7 +430,7 @@ function PlayGame({ setup, onNew, onAgain }: { setup: Setup; onNew: () => void; 
       });
     }, 250);
     return () => clearInterval(timer);
-  }, [turn, over, setup.clock]);
+  }, [turn, over, setup.clock, shown]);
   useEffect(() => {
     if (left && !over && left[turn] <= 0) setGame((g) => timeout(g, turn));
   }, [left, turn, over]);
@@ -491,7 +495,7 @@ function PlayGame({ setup, onNew, onAgain }: { setup: Setup; onNew: () => void; 
       if (tree) out.push({ id: r.id, name: r.name, tree });
     }
     return out;
-  }, [me]);
+  }, [me, version]);
   // where the game left the repertoire (kept after the game ends too: it is marked when the game is replayed)
   const check = useMemo(() => (trees.data ? openingCheck(me, game.moves, trees.data, setup.openingId) : undefined), [trees.data, game.moves, me, setup.openingId]);
   const deviationPly = check && (check.kind === 'user' || check.kind === 'opponent') ? check.ply : null;
@@ -581,6 +585,10 @@ function PlayGame({ setup, onNew, onAgain }: { setup: Setup; onNew: () => void; 
                   {t('undoMove')}
                 </button>
               )}
+              {/* the game is kept among the unfinished ones */}
+              <button className="btn ghost" onClick={onNew} data-testid="play-new">
+                {t('newGame')}
+              </button>
               <button className="btn ghost" onClick={() => void giveHint()} disabled={!myTurn} data-testid="play-hint">
                 {t('hint')}
               </button>

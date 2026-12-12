@@ -1,20 +1,22 @@
 import { useEffect, useState } from 'react';
 import type { EngineLine } from '../core/engine';
 import { useApp } from './app';
+import { usePageShown } from './keepAlive';
 
 export const LIVE_DEPTH = 18;
 export const LIVE_LINES = 3;
 export const LIVE_DEBOUNCE_MS = 200;
 
-/** True while the app is in the foreground. */
+/** True while the app is in the foreground and this page is the one on screen. */
 export function useVisible(): boolean {
+  const shown = usePageShown();
   const [visible, setVisible] = useState(() => !document.hidden);
   useEffect(() => {
     const on = () => setVisible(!document.hidden);
     document.addEventListener('visibilitychange', on);
     return () => document.removeEventListener('visibilitychange', on);
   }, []);
-  return visible;
+  return visible && shown;
 }
 
 export interface Live {

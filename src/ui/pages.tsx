@@ -1,3 +1,4 @@
+import { Fresh } from './Fresh';
 import { AddPage } from './Add';
 import { AnalysisPage } from './Analysis';
 import { GameViewPage } from './GameView';
@@ -22,41 +23,53 @@ import { SettingsPage } from './Settings';
 export function Screen({ route }: { route: Route }) {
   switch (route.name) {
     case 'home':
-      return <Home key={route.color ?? 'all'} />;
+      return <Home />;
     case 'repertoire':
       return <RepertoirePage />;
     case 'tactics':
-      return <TacticsPage key={`${route.openingId ?? ''}|${route.path?.join('|') ?? ''}|${route.color ?? ''}`} route={route} />;
+      return <TacticsPage route={route} />;
     case 'group':
-      return <GroupPage key={route.path.join('|')} path={route.path} />;
+      return <GroupPage path={route.path} />;
     case 'opening':
-      return <OpeningPage key={`${route.id}|${route.switchColor ?? ''}`} id={route.id} switchColor={route.switchColor} />;
+      return <OpeningPage id={route.id} switchColor={route.switchColor} />;
     case 'add':
-      return <AddPage key={route.kind ?? 'repertoire'} prefill={route.prefill} kind={route.kind} />;
+      return <AddPage prefill={route.prefill} kind={route.kind} />;
     case 'learn':
-      return <LearnPage id={route.id} focusNode={route.focusNode} />;
+      return (
+        <Fresh ids={[route.id]}>
+          <LearnPage id={route.id} focusNode={route.focusNode} />
+        </Fresh>
+      );
     case 'drill':
-      return <DrillPage key={`${route.ids?.join(',') ?? 'all'}${route.free ? '-free' : ''}`} ids={route.ids} free={route.free} />;
+      return (
+        <Fresh ids={route.ids}>
+          <DrillPage ids={route.ids} free={route.free} practice={route.practice} />
+        </Fresh>
+      );
     case 'build':
-      return <BuildPage key={`${route.path?.join('|') ?? ''}|${route.color ?? ''}`} path={route.path} color={route.color} />;
+      return <BuildPage path={route.path} color={route.color} />;
     case 'extend':
-      return <ExtendPage key={`${route.id}|${route.node}`} id={route.id} node={route.node} />;
+      return (
+        <Fresh ids={[route.id]}>
+          <ExtendPage id={route.id} node={route.node} />
+        </Fresh>
+      );
     case 'cleanup':
-      return <CleanUpPage key={route.id ?? 'all'} id={route.id} />;
+      return <CleanUpPage id={route.id} />;
     case 'analysis':
-      return <AnalysisPage key={`${route.id ?? ''}|${route.fen ?? ''}|${route.ucis?.join(' ') ?? ''}|${route.pgn?.length ?? ''}|${route.review ?? ''}`} route={route} />;
+      return <AnalysisPage route={route} />;
     case 'play':
-      return <PlayPage key={`${route.fen ?? ''}|${route.ucis?.join(' ') ?? ''}|${route.openingId ?? ''}|${route.resumeId ?? ''}`} route={route} />;
+      return <PlayPage route={route} />;
     case 'games':
-      return <GamesPage key={route.tab ?? ''} tab={route.tab} />;
+      return <GamesPage tab={route.tab} />;
     case 'game':
-      return <GameViewPage key={route.id} id={route.id} />;
+      return <GameViewPage id={route.id} />;
     case 'masters':
-      return <MastersPage key={route.fen} fen={route.fen} />;
+      return <MastersPage fen={route.fen} />;
     case 'masterGame':
-      return <MasterGamePage key={`${route.id}|${route.fen ?? ''}`} id={route.id} fen={route.fen} color={route.color} modelLine={route.modelLine} />;
+      return <MasterGamePage id={route.id} fen={route.fen} color={route.color} modelLine={route.modelLine} />;
     case 'libraryGame':
-      return <LibraryGamePage key={`${route.id}|${route.fen ?? ''}`} id={route.id} fen={route.fen} />;
+      return <LibraryGamePage id={route.id} fen={route.fen} />;
     case 'problems':
       return <ProblemsPage />;
     case 'settings':

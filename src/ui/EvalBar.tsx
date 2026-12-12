@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { whiteScore, whiteShare } from '../core/engine';
 import { useApp } from './app';
+import { usePageShown } from './keepAlive';
 
 const EVAL_DEPTH = 12;
 const EVAL_DEBOUNCE_MS = 200;
@@ -9,7 +10,9 @@ const EVAL_DEBOUNCE_MS = 200;
 export function EvalBar({ fen, orientation }: { fen: string; orientation: 'white' | 'black' }) {
   const { engine, t } = useApp();
   const [share, setShare] = useState<number | undefined>();
+  const shown = usePageShown();
   useEffect(() => {
+    if (!shown) return; // the engine works for the page on screen only
     let alive = true;
     const timer = setTimeout(() => {
       engine.stop();
@@ -27,7 +30,7 @@ export function EvalBar({ fen, orientation }: { fen: string; orientation: 'white
       alive = false;
       clearTimeout(timer);
     };
-  }, [fen, engine]);
+  }, [fen, engine, shown]);
   return <EvalBarView share={share} orientation={orientation} label={share === undefined ? undefined : share > 0.58 ? t('evalWhite') : share < 0.42 ? t('evalBlack') : t('evalEqual')} />;
 }
 

@@ -15,7 +15,14 @@ import { Repos } from './data/repositories';
 import type { Settings } from './data/repositories';
 import { bundledCurated } from './data/curatedBundled';
 import { makeT } from './i18n';
+import { GameSyncPrompt, useGameSync } from './ui/gameSync';
+import { TopNav } from './ui/TopNav';
+import { ECO_BACKFILL_KEY, backfillEco } from './core/libraryImport';
+import { FullscreenButton } from './ui/FullscreenButton';
 import { Screen } from './ui/pages';
+import { PageSlot } from './ui/keepAlive';
+import { pageKey, resumeRoute, showPage } from './core/pageHistory';
+import type { KeptPage } from './core/pageHistory';
 import { AppContext } from './ui/app';
 import type { AppCtx } from './ui/app';
 import type { Route } from './ui/routes';
@@ -33,7 +40,7 @@ interface TestConfig {
   /** Replace the chess engine with a scripted one (deterministic end-to-end tests). */
   engineMock?: (fen: string, opts?: AnalyseOptions) => Analysis;
 }
-const testConfig = (): TestConfig | undefined => (window as unknown as { __ZUGWERK_TEST__?: TestConfig }).__ZUGWERK_TEST__;
+const testConfig = (): TestConfig | undefined => (window as unknown as { __CHESSBLOOM_TEST__?: TestConfig }).__CHESSBLOOM_TEST__;
 
 export function App({ repos, catalog, initial }: { repos: Repos; catalog: Catalog; initial: Settings }) {
   const [settings, setSettings] = useState(initial);
@@ -52,6 +59,18 @@ export function App({ repos, catalog, initial }: { repos: Repos; catalog: Catalo
   useEffect(() => void auth.init(), [auth]);
   // an import the app was closed in is removed completely, so no half collection is ever searched
   useEffect(() => void repos.library.dropUnfinished().catch(() => undefined), [repos]);
+  // collections imported before ECO codes existed get theirs from their moves, once, in the background
+  useEffect(() => {
+    const stop = { aborted: false };
+    void (async () => {
+      if (await repos.settings.getRaw(ECO_BACKFILL_KEY)) return;
+      await backfillEco(repos.library, catalog, { signal: stop });
+      if (!stop.aborted) await repos.settings.setRaw(ECO_BACKFILL_KEY, true);
+    })().catch(() => undefined);
+    return () => {
+      stop.aborted = true;
+    };
+  }, [repos, catalog]);
   const api = useMemo(() => new LichessApi(http, { token: () => auth.token, onUnauthorized: () => void auth.handleUnauthorized() }), [http, auth]);
 
   const engine = useMemo<Engine>(() => {
@@ -76,11 +95,27 @@ export function App({ repos, catalog, initial }: { repos: Repos; catalog: Catalo
   );
 
   const route = stack.at(-1)!;
+  // every page visited stays as it was left, for as long as the app is open
+  const [pages, setPages] = useState<KeptPage<Route>[]>(() => showPage<Route>([], { name: 'home' }));
+  const currentKey = pageKey(route);
+  if (pages.reduce((a, b) => (b.seen > a.seen ? b : a)).key !== currentKey) setPages(showPage(pages, route));
+  const scrolls = useRef(new Map<string, number>());
+  const shownRef = useRef({ pages, key: currentKey });
+  shownRef.current = { pages, key: currentKey };
+  const leave = () => void scrolls.current.set(shownRef.current.key, window.scrollY);
   const go = useCallback((r: Route) => {
-    setStack((s) => (r.name === 'home' ? [r] : [...s, r]));
-    window.scrollTo?.(0, 0);
+    leave();
+    const next = resumeRoute(shownRef.current.pages, r);
+    setStack((s) => (next.name === 'home' ? [next] : [...s, next]));
   }, []);
-  const back = useCallback(() => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)), []);
+  const back = useCallback(() => {
+    leave();
+    setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
+  }, []);
+  const setPageDone = useCallback((key: string, done: boolean) => {
+    if (done) scrolls.current.delete(key);
+    setPages((all) => all.map((p) => (p.key === key ? { ...p, done } : p)));
+  }, []);
   const bump = useCallback(() => setVersion((v) => v + 1), []);
   const reindex = useCallback(() => setReindexKey((k) => k + 1), []);
 
@@ -95,7 +130,7 @@ export function App({ repos, catalog, initial }: { repos: Repos; catalog: Catalo
   const t = useMemo(() => makeT(settings.language), [settings.language]);
   useEffect(() => {
     // test-only: open a screen directly (e.g. a long game) without playing it out by hand
-    if (testConfig()) (window as unknown as { __zugwerk?: unknown }).__zugwerk = { repos, bump, go };
+    if (testConfig()) (window as unknown as { __chessbloom?: unknown }).__chessbloom = { repos, bump, go };
   }, [repos, bump, go]);
   setSoundEnabled(settings.sound);
 
@@ -151,14 +186,19 @@ export function App({ repos, catalog, initial }: { repos: Repos; catalog: Catalo
     };
   }, [api, catalog, repos, reindexKey, settings.indexCurated]);
 
-  const ctx: AppCtx = { repos, catalog, settings, setSetting, t, api, http, engine, makeExplorer, auth, authState, route, go, back, version, bump, indexing, indexPhase, setIndexFocus, reindex };
-  const nav = (name: Route['name'], label: string, extra?: string) => (
-    <button className={`nav-item ${route.name === name ? 'active' : ''}`} onClick={() => go({ name } as Route)} data-testid={`nav-${name}`}>
-      {label}
-      {extra}
-    </button>
-  );
+  const gameSync = useGameSync({
+    repos,
+    api,
+    catalog,
+    username: authState.phase === 'in' ? authState.username : undefined,
+    enabled: settings.lichessSync === 'on',
+    setEnabled: (value) => void setSetting('lichessSync', value),
+    bump,
+    startDelayMs: testConfig()?.startDelayMs ?? 4000,
+    rateWaitMs: testConfig()?.rateLimitWaitMs,
+  });
 
+  const ctx: AppCtx = { gameSync, repos, catalog, settings, setSetting, t, api, http, engine, makeExplorer, auth, authState, route, go, back, version, bump, indexing, indexPhase, setIndexFocus, reindex };
   return (
     <AppContext.Provider value={ctx}>
       <div className={`app theme-${settings.boardTheme} pieces-${settings.pieceSet}`}>
@@ -166,21 +206,26 @@ export function App({ repos, catalog, initial }: { repos: Repos; catalog: Catalo
           <button className="brand" onClick={() => go({ name: 'home' })} aria-label={APP_NAME}>
             <span className="logo">♞</span> {APP_NAME}
           </button>
-          <nav>
-            {nav('home', t('navHome'))}
-            {nav('repertoire', t('navRepertoire'))}
-            {nav('analysis', t('navAnalysis'))}
-            {nav('play', t('navPlay'))}
-            {nav('games', t('navGames'))}
-            {nav('add', t('navAdd'))}
-            {nav('problems', t('navProblems'))}
-            {nav('settings', t('navSettings'))}
-          </nav>
+          <TopNav />
           {stack.length > 1 && (
             <button className="btn ghost back" onClick={back} data-testid="back">
               ← {t('back')}
             </button>
           )}
+          <button
+            className={`btn ghost icon-btn ${route.name === 'settings' ? 'active' : ''}`}
+            onClick={() => go({ name: 'settings' })}
+            aria-label={t('navSettings')}
+            title={t('navSettings')}
+            aria-current={route.name === 'settings' ? 'page' : undefined}
+            data-testid="nav-settings"
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+            </svg>
+          </button>
+          {'__TAURI_INTERNALS__' in window && <FullscreenButton />}
           {'__TAURI_INTERNALS__' in window && (
             <button className="btn ghost window-close" onClick={() => void getCurrentWindow().minimize()} aria-label={t('minimizeWindow')} title={t('minimizeWindow')} data-testid="minimize-window">
               –
@@ -192,8 +237,21 @@ export function App({ repos, catalog, initial }: { repos: Repos; catalog: Catalo
             </button>
           )}
         </header>
-        <Screen route={route} />
+        <GameSyncPrompt />
+        {pages.map((p) => (
+          // each page sees its own address, also while another one is on screen
+          <AppContext.Provider key={p.key} value={{ ...ctx, route: p.route }}>
+            <PageSlot shown={p.key === currentKey} scroll={scrolls.current.get(p.key) ?? 0} onDone={(done) => setPageDone(p.key, done)}>
+              <Screen route={p.route} />
+            </PageSlot>
+          </AppContext.Provider>
+        ))}
         <footer className="statusbar" aria-live="polite">
+          {gameSync.running && (
+            <span className="indexing" data-testid="syncing">
+              <span className="spinner" aria-hidden /> {t('syncRunning', { n: gameSync.added })}
+            </span>
+          )}
           {indexing && indexing.total > 0 && (
             <span className="indexing" data-testid="indexing">
               <span className="spinner" aria-hidden /> {t('indexing', { a: indexing.done, b: indexing.total, author: indexing.author })}

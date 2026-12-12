@@ -19,7 +19,7 @@ import type { Engine } from '../src/core/engine.ts';
 import { currentFen, newGame, playMove, sideToMove } from '../src/core/game.ts';
 import type { GameState } from '../src/core/game.ts';
 import { LEVELS, levelParams, pickMove, searchOptions } from '../src/core/strength.ts';
-import { realStockfishTransport } from '../tests/engineHelpers.ts';
+import { realStockfishTransport } from '../tests/unit/engineHelpers.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (name: string, d: string) => {

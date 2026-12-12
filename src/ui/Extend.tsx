@@ -10,6 +10,7 @@ import { lookupWiki } from '../core/wikibooks';
 import { extendOpening } from '../data/builtRepertoire';
 import { loadWikiIndex } from '../data/wikibooks';
 import { useApp } from './app';
+import { useClosePage } from './keepAlive';
 import { COVERAGE_KEY, TreeView } from './BuildGuide';
 import { Page, ProgressBar } from './components';
 import { levelFor } from './extendUi';
@@ -24,6 +25,7 @@ type Phase = 'idle' | 'running' | 'preview' | 'cancelled' | 'empty' | 'error';
  */
 export function ExtendPage({ id, node }: { id: number; node: number }) {
   const { repos, settings, setSetting, t, go, bump, engine, makeExplorer, auth, authState } = useApp();
+  const closePage = useClosePage();
   const { data } = useAsync(async () => {
     const row = await repos.openings.get(id);
     const tree = row ? await repos.openings.getTree(id, row.color) : undefined;
@@ -100,6 +102,7 @@ export function ExtendPage({ id, node }: { id: number; node: number }) {
     setAdding(true);
     const added = await extendOpening(repos, id, data.tree, node, branch, Date.now());
     bump();
+    closePage();
     go({ name: 'learn', id, focusNode: added[0]?.id });
   }
 

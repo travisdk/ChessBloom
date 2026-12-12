@@ -246,6 +246,15 @@ export const MIGRATIONS: string[][] = [
     `CREATE TABLE IF NOT EXISTS model_games (
       key TEXT PRIMARY KEY, color TEXT NOT NULL, result TEXT NOT NULL, fetched_at INTEGER NOT NULL)`,
   ],
+  // the ECO code of every game of the collection, upper case, so a search for "B1" is a range in an index
+  [
+    `ALTER TABLE pgn_game ADD COLUMN eco TEXT NOT NULL DEFAULT ''`,
+    `CREATE INDEX IF NOT EXISTS pgn_game_eco ON pgn_game (eco)`,
+  ],
+  // the Lichess games already fetched into a synced collection, so none is added twice
+  [
+    `CREATE TABLE IF NOT EXISTS lichess_game (import_id INTEGER NOT NULL, lichess_id TEXT NOT NULL, PRIMARY KEY (import_id, lichess_id))`,
+  ],
 ];
 
 export async function migrate(db: SqlDriver): Promise<void> {

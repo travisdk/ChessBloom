@@ -15,4 +15,4 @@ const run = (cmd, args, env = {}) => {
 
 run('pnpm', ['typecheck']);
 // SHOTS limits which screenshots are saved; the spec's flow still runs through its steps.
-run('npx', ['playwright', 'test', 'e2e/screenshots.spec.ts'], { SHOTS: screens.join(',') });
+run('npx', ['playwright', 'test', 'tests/e2e/screenshots.spec.ts'], { SHOTS: screens.join(',') });

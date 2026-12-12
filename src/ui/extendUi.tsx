@@ -8,6 +8,7 @@ import type { OpeningTree } from '../core/types';
 import { parseBuildChoices } from '../data/builtRepertoire';
 import type { Settings, UserOpeningRow } from '../data/repositories';
 import { useApp } from './app';
+import { usePageShown } from './keepAlive';
 import type { AppCtx } from './app';
 import { useAsync } from './hooks';
 
@@ -57,7 +58,10 @@ export function useSuggestion(row: UserOpeningRow, tree: OpeningTree, nodeId: nu
   const [state, setState] = useState<SuggestState>({ kind: 'idle' });
   const [loading, setLoading] = useState(false);
   const level = app.settings.playerLevel;
+  // looked up again on coming back to the page: a mark may have been removed elsewhere
+  const shown = usePageShown();
   useEffect(() => {
+    if (!shown) return;
     setState({ kind: 'idle' });
     setLoading(false);
     if (!enabled || nodeId === undefined) return;
@@ -73,7 +77,7 @@ export function useSuggestion(row: UserOpeningRow, tree: OpeningTree, nodeId: nu
     };
     // the lookup depends on which line ends where and on being signed in, not on object identity
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [row.id, tree.nodes.length, nodeId, enabled, signedIn, level]);
+  }, [row.id, tree.nodes.length, nodeId, enabled, signedIn, level, shown]);
 
   const key = nodeId !== undefined ? positionKey(tree.nodes[nodeId]!.fen) : '';
   return {

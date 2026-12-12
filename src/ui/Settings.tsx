@@ -13,6 +13,11 @@ import type { MoveNotation } from '../core/figurines';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { COVERAGE_KEY } from './BuildGuide';
 import { LEVEL_KEY } from './levelText';
+import { documentDir, homeDir } from '@tauri-apps/api/path';
+import { invoke } from '@tauri-apps/api/core';
+import { backupPath, backupSize, writeBackup } from '../data/backup';
+import type { BackupInfo } from '../data/backup';
+import { GameSyncSettings } from './gameSync';
 import { useApp } from './app';
 import { ExternalLink, Page } from './components';
 import { useAsync } from './hooks';
@@ -217,6 +222,8 @@ export function SettingsPage() {
 
         <LichessSection />
 
+        <GameSyncSettings />
+
         <section className="panel" data-testid="authors">
           <h2>{t('authors')}</h2>
           <p className="muted">{t('authorsHint')}</p>
@@ -324,6 +331,7 @@ export function SettingsPage() {
           </p>
         </section>
       </div>
+      {inTauri() && <BackupSection />}
       {inTauri() && (
         <section aria-labelledby="quit-h">
           <h2 id="quit-h">{t('quitApp')}</h2>
@@ -340,6 +348,111 @@ export function SettingsPage() {
 /** True inside the desktop app (not in the browser test build, where there is no window to close). */
 function inTauri(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+}
+
+/** The folder the backups are kept in: Documents, or the home folder on a system without one. */
+const backupFolder = () => documentDir().catch(() => homeDir());
+
+/**
+ * A copy of everything the app has saved, put in the user's Documents folder as one file, and the way back: choose one
+ * of those files and ChessBloom restarts with its content. What is there now is first saved as a backup of its own.
+ */
+function BackupSection() {
+  const { t, repos, settings } = useApp();
+  const [state, setState] = useState<{ kind: 'idle' } | { kind: 'busy' } | { kind: 'done'; path: string } | { kind: 'failed' }>({ kind: 'idle' });
+  const [list, setList] = useState<BackupInfo[] | undefined>();
+  const [choice, setChoice] = useState<string | undefined>();
+  const [restore, setRestore] = useState<'idle' | 'busy' | 'failed'>('idle');
+  async function backup() {
+    setState({ kind: 'busy' });
+    try {
+      const path = backupPath(await backupFolder(), new Date());
+      await writeBackup(repos.db, path);
+      setState({ kind: 'done', path });
+      if (list) void showList();
+    } catch (e) {
+      console.error('Backup failed', e);
+      setState({ kind: 'failed' });
+    }
+  }
+  async function showList() {
+    setList(await invoke<BackupInfo[]>('list_backups'));
+    setChoice(undefined);
+    setRestore('idle');
+  }
+  async function restoreNow(name: string) {
+    setRestore('busy');
+    try {
+      // what is here now is kept as a backup first, so a wrong choice can be undone
+      await writeBackup(repos.db, backupPath(await backupFolder(), new Date(), 'before-restore'));
+      await invoke('stage_restore', { name });
+      await invoke('restart_app');
+    } catch (e) {
+      console.error('Restore failed', e);
+      setRestore('failed');
+    }
+  }
+  return (
+    <section aria-labelledby="backup-h" data-testid="backup-section">
+      <h2 id="backup-h">{t('backupTitle')}</h2>
+      <p className="muted small">{t('backupHint')}</p>
+      <div className="row-actions">
+        <button className="btn" onClick={() => void backup()} disabled={state.kind === 'busy'} data-testid="backup-now">
+          {state.kind === 'busy' ? t('backupBusy') : t('backupNow')}
+        </button>
+        <button className="btn ghost" onClick={() => void showList()} data-testid="restore-open">
+          {t('restoreOpen')}
+        </button>
+      </div>
+      {state.kind === 'done' && (
+        <p role="status" data-testid="backup-done">
+          {t('backupDone', { path: state.path })}
+        </p>
+      )}
+      {state.kind === 'failed' && (
+        <p role="alert" data-testid="backup-failed">
+          {t('backupFailed')}
+        </p>
+      )}
+      {list && list.length === 0 && (
+        <p className="muted" data-testid="restore-none">
+          {t('restoreNone')}
+        </p>
+      )}
+      {list && list.length > 0 && (
+        <ul className="backup-list" data-testid="restore-list">
+          {list.map((b) => (
+            <li key={b.name} className="row-between">
+              <span>
+                {new Date(b.modified * 1000).toLocaleString(settings.language)} <span className="muted small">· {backupSize(b.size)} · {b.name}</span>
+              </span>
+              <button className="btn ghost small" onClick={() => setChoice(b.name)} disabled={restore === 'busy'} data-testid="restore-choose">
+                {t('restoreThis')}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {choice && (
+        <div className="login-card" role="alertdialog" aria-label={t('restoreTitle')} data-testid="restore-confirm">
+          <p>{t('restoreConfirm', { name: choice })}</p>
+          <div className="row-actions">
+            <button className="btn primary" onClick={() => void restoreNow(choice)} disabled={restore === 'busy'} data-testid="restore-go">
+              {restore === 'busy' ? t('restoreBusy') : t('restoreGo')}
+            </button>
+            <button className="btn ghost" onClick={() => setChoice(undefined)} disabled={restore === 'busy'} data-testid="restore-cancel">
+              {t('cancel')}
+            </button>
+          </div>
+          {restore === 'failed' && (
+            <p role="alert" data-testid="restore-failed">
+              {t('restoreFailed')}
+            </p>
+          )}
+        </div>
+      )}
+    </section>
+  );
 }
 
 function LichessSection() {

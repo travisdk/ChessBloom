@@ -8,6 +8,7 @@ import { playBoardMove } from '../core/chessutil';
 import { loadFamily, puzzlesFor } from '../data/puzzleStore';
 import type { PuzzleCardRow } from '../data/repositories';
 import { useApp } from './app';
+import { useCloseWhenLeft } from './keepAlive';
 import { Board } from './Board';
 import { ExternalLink, Page } from './components';
 import { BoardBar, useFlip } from './color';
@@ -233,6 +234,7 @@ export function TacticsPage({ route }: { route: Extract<Route, { name: 'tactics'
   );
 
   const title = scope ? t('tacticsTitle', { opening: scope.title }) : t('tactics');
+  useCloseWhenLeft(state === 'empty' || state === 'exhausted');
   return (
     <Page
       title={title}
@@ -275,6 +277,7 @@ export function DueTactics({ rows, onFinish }: { rows: PuzzleCardRow[]; onFinish
   const [idx, setIdx] = useState(0);
   const [clean, setClean] = useState(0);
   const row = rows[idx];
+  useCloseWhenLeft(!row);
 
   const onResult = useCallback(
     (failed: boolean) => {

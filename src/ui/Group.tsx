@@ -12,6 +12,7 @@ import { parseChapters } from '../core/pgn';
 import { importCandidates, prepareCandidates } from '../data/importer';
 import type { StoredChapter } from '../data/repositories';
 import { useApp } from './app';
+import { usePageShown } from './keepAlive';
 import { ExternalLink, MiniBoard, Page, YouAreIn } from './components';
 import { Board } from './Board';
 import { useAsync } from './hooks';
@@ -34,10 +35,12 @@ export function GroupPage({ path }: { path: string[] }) {
   const boardH = useBoardHeight(colRef);
   const [showAll, setShowAll] = useState(false);
   // The indexer does this opening's studies first while the page is open.
+  const shown = usePageShown();
   useEffect(() => {
+    if (!shown) return;
     setIndexFocus(path);
     return () => setIndexFocus(undefined);
-  }, [path.join('|'), setIndexFocus]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [path.join('|'), setIndexFocus, shown]); // eslint-disable-line react-hooks/exhaustive-deps
   const [color, setColor] = useColorChoice(path[0]!, group ? suggestColor(group.opening) : 'white');
   const flip = useFlip(color);
   if (!group) return <Page title={t('notFound')}>{null}</Page>;
@@ -216,7 +219,7 @@ function ChaptersSection({ path, title, color }: { path: string[]; title: string
         >
           {t('findMore')}
         </button>
-        <button className="btn ghost" onClick={() => go({ name: 'add' })} data-testid="paste-link">
+        <button className="btn ghost" onClick={() => go({ name: 'add', kind: 'repertoire' })} data-testid="paste-link">
           {t('pasteStudyLink')}
         </button>
       </p>

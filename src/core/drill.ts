@@ -32,6 +32,8 @@ export interface PlanOptions {
   newDoneToday: number;
   /** Restrict to these opening ids (default: all). */
   openingIds?: number[];
+  /** Extra practice the user asked for: every learned move is asked, due or not, and the daily limit does not apply. */
+  practice?: boolean;
 }
 
 export interface DrillItem {
@@ -89,7 +91,8 @@ export function countDue(opening: DrillOpening, now: number): number {
 export function planDrill(openings: DrillOpening[], opts: PlanOptions): DrillPlan {
   const chosenPool = opts.openingIds ? openings.filter((o) => opts.openingIds!.includes(o.id)) : openings;
   const pool = chosenPool.map(trainedView);
-  let newAllowance = Math.max(0, opts.newPerDay - opts.newDoneToday);
+  let newAllowance = opts.practice ? Infinity : Math.max(0, opts.newPerDay - opts.newDoneToday);
+  const isReview = (c: DrillCard) => (opts.practice ? !isNewCard(c.state) : isDueToday(c, opts.now));
 
   // Openings with most due reviews first.
   const ordered = [...pool].sort((a, b) => countDue(b, opts.now) - countDue(a, opts.now));
@@ -98,7 +101,7 @@ export function planDrill(openings: DrillOpening[], opts: PlanOptions): DrillPla
   const newIds = new Map<number, Set<number>>();
   for (const o of ordered) {
     const rev = new Set<number>();
-    for (const c of o.cards.values()) if (isDueToday(c, opts.now)) rev.add(c.nodeId);
+    for (const c of o.cards.values()) if (isReview(c)) rev.add(c.nodeId);
     reviewIds.set(o.id, rev);
   }
   for (const o of ordered) {

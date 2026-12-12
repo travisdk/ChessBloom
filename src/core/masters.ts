@@ -2,6 +2,8 @@
  * Master games: the games that reached a position in top-level play, and the user's own PGN collections.
  * Pure code here; the network and storage live in the client (lichess.ts, explorer.ts) and in repositories.ts.
  */
+import type { Catalog } from './catalog';
+import { headerEco, openingOfLine } from './eco';
 import type { ExplorerQuery, MasterGameRef } from './lichess';
 import { positionKey } from './explorer';
 import { mainLine, parseViewGame } from './gameViewer';
@@ -11,8 +13,8 @@ import type { ViewGame } from './gameViewer';
 export const MASTER_LIST_SIZE = 15;
 /** Positions of an imported game are indexed up to this many half-moves, to keep the index small. */
 export const LIBRARY_INDEX_PLY = 40;
-/** Games read per step of an import; between steps the page gets a moment to draw. */
-export const LIBRARY_CHUNK = 25;
+/** Games read per step of an import; between steps the page gets a moment to draw. Each step is a few big writes. */
+export const LIBRARY_CHUNK = 250;
 
 export const mastersQuery = (fen: string): ExplorerQuery => ({ source: 'masters', fen, moves: 0, topGames: MASTER_LIST_SIZE });
 
@@ -39,6 +41,8 @@ export interface GameSummary {
   year?: number;
   result: string;
   opening: string;
+  /** The ECO code of the opening: found from the moves when there is a catalog, else the one in the header (or empty). */
+  eco: string;
   /** Position keys (placement, side, castling, en passant) for the first moves, for the library index. */
   positions: string[];
 }
@@ -67,7 +71,7 @@ export function mainLineMoves(pgn: string): number {
 }
 
 /** Headers and indexed positions of one PGN game. Undefined when the game cannot be read. */
-export function summarizeGame(pgn: string): GameSummary | undefined {
+export function summarizeGame(pgn: string, catalog?: Catalog): GameSummary | undefined {
   const game = parseViewGame(pgn);
   if (!game) return undefined;
   // a move the reader cannot play would silently end the game early: such a game is left out, not half kept
@@ -78,6 +82,9 @@ export function summarizeGame(pgn: string): GameSummary | undefined {
     if (n.ply > LIBRARY_INDEX_PLY) break;
     positions.add(positionKey(n.fen));
   }
+  // the opening is found from the moves, so every game has one whatever its file says; the header is the fallback
+  const line = catalog ? mainLine(game).filter((id) => game.nodes[id]!.ply <= LIBRARY_INDEX_PLY).map((id) => game.nodes[id]!.fen) : [];
+  const known = catalog ? openingOfLine(catalog, line) : undefined;
   return {
     white: h.White || '?',
     black: h.Black || '?',
@@ -85,7 +92,8 @@ export function summarizeGame(pgn: string): GameSummary | undefined {
     blackRating: ratingOf(h.BlackElo),
     year: yearOf(h.Date),
     result: h.Result || '*',
-    opening: h.Opening || '',
+    opening: h.Opening || known?.name || '',
+    eco: known?.eco ?? headerEco(h.ECO),
     positions: [...positions],
   };
 }

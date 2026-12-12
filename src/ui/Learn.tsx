@@ -33,6 +33,7 @@ import type { WikiIndex } from '../core/wikibooks';
 import { teaser } from '../core/sentences';
 import { modelLineOf } from '../core/modelGames';
 import { ModelGamesPanel } from './ModelGames';
+import { OwnGamesButton } from './OwnGames';
 
 interface LearnData {
   row: UserOpeningRow;
@@ -66,7 +67,7 @@ export function LearnPage({ id, focusNode }: { id: number; focusNode?: number })
 
 /** Timing of the walk-through; the tests make it quick. */
 function timing() {
-  const t = (window as unknown as { __ZUGWERK_TEST__?: { learnAutoMs?: number; learnRoundMs?: number } }).__ZUGWERK_TEST__;
+  const t = (window as unknown as { __CHESSBLOOM_TEST__?: { learnAutoMs?: number; learnRoundMs?: number } }).__CHESSBLOOM_TEST__;
   return { autoMs: t?.learnAutoMs ?? LEARN_AUTO_MS, roundMs: t?.learnRoundMs ?? LEARN_ROUND_PAUSE_MS };
 }
 
@@ -383,6 +384,7 @@ function LearnBody({ id, data, focusNode, onDone }: { id: number; data: LearnDat
                 <button className="btn ghost small" onClick={() => setShowModel((v) => !v)} aria-expanded={showModel} data-testid="learn-masters">
                   {t('learnMasters')}
                 </button>
+                <OwnGamesButton fen={tree.nodes[nodes.at(-1)!]!.fen} />
               </div>
               {showModel && <ModelGamesPanel line={modelLineOf(tree, nodes)} color={row.color} />}
             </div>

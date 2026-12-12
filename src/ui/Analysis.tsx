@@ -19,7 +19,7 @@ import { useApp } from './app';
 import { Board } from './Board';
 import { copyText } from './clipboard';
 import { BoardBar, useFlip } from './color';
-import { Page, YouAreIn } from './components';
+import { Page, TrashIcon, YouAreIn } from './components';
 import { EvalBarView } from './EvalBar';
 import { ExplorerSection } from './Group';
 import { AboutPosition } from './AboutPosition';
@@ -27,6 +27,7 @@ import { useAsync, useKeys } from './hooks';
 import { useLiveAnalysis } from './live';
 import { OpeningCheckPanel } from './OpeningCheckPanel';
 import { PositionActions } from './PositionActions';
+import { OwnGamesHere } from './OwnGames';
 import type { Route } from './routes';
 import { sounds } from './sound';
 
@@ -418,14 +419,16 @@ export function AnalysisPage({ route }: { route: AnalysisRoute }) {
               <button className="btn ghost small" onClick={() => node.children[0] !== undefined && goTo(node.children[0])} disabled={!node.children.length} data-testid="an-forward" aria-label={t('forward')}>
                 → <kbd>→</kbd>
               </button>
-              <button className="btn ghost small" onClick={() => go1(withCur(deleteNode(tree, cur)))} disabled={cur === 0} data-testid="delete-move">
-                {t('deleteMove')}
+              <button className="btn ghost small" onClick={() => go1(withCur(deleteNode(tree, cur)))} disabled={cur === 0} data-testid="delete-move" aria-label={t('deleteMove')} title={t('deleteMove')}>
+                <TrashIcon />
               </button>
               <button className="btn ghost small" onClick={() => go1({ tree: promoteToMain(tree, cur), cur })} disabled={cur === 0 || isMainLine(tree, cur)} data-testid="make-main">
                 {t('makeMain')}
               </button>
             </div>
           </section>
+
+          <OwnGamesHere fen={fen} />
 
           <section className="an-actions" aria-label={t('analysisActions')}>
             <div className="row-actions">
@@ -514,8 +517,8 @@ export function AnalysisPage({ route }: { route: AnalysisRoute }) {
                       {a.name}
                     </button>
                     <span className="muted small"> {new Date(a.updatedAt).toLocaleDateString()}</span>{' '}
-                    <button className="link-button danger" onClick={() => void repos.analyses.remove(a.id).then(bump)} aria-label={t('deleteNamed', { name: a.name })} data-testid="saved-delete">
-                      {t('delete')}
+                    <button className="link-button danger" onClick={() => void repos.analyses.remove(a.id).then(bump)} aria-label={t('deleteNamed', { name: a.name })} title={t('deleteNamed', { name: a.name })} data-testid="saved-delete">
+                      <TrashIcon />
                     </button>
                   </li>
                 ))}

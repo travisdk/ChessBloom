@@ -10,7 +10,7 @@ run('pnpm', ['typecheck']);
 
 const changed = execSync('git diff --name-only HEAD && git ls-files --others --exclude-standard', { encoding: 'utf8' })
   .split('\n')
-  .filter((f) => /\.(ts|tsx)$/.test(f) && !f.startsWith('e2e/'));
+  .filter((f) => /\.(ts|tsx)$/.test(f) && !f.startsWith('tests/e2e/'));
 
 if (changed.length === 0) {
   console.log('No changed TypeScript files; no unit tests to run.');

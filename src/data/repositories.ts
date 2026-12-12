@@ -1,4 +1,5 @@
 import type { MoveNotation } from '../core/figurines';
+import { ecoQuery } from '../core/eco';
 import { DEFAULT_NEW_PER_DAY, DEFAULT_RETENTION, PROBLEM_FAIL_COUNT, studyUrlBase } from './constants';
 import { INDEXER_MAX_STUDY_ATTEMPTS } from '../core/config';
 import type { SqlDriver, SqlValue } from './driver';
@@ -45,6 +46,8 @@ export interface Settings {
   learnPasses: Passes;
   /** The tab of the Games screen the user looked at last. */
   gamesTab: GamesTab;
+  /** Keep a collection of the user's own Lichess games up to date. 'ask': not asked yet. */
+  lichessSync: 'ask' | 'on' | 'off';
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -64,6 +67,7 @@ export const DEFAULT_SETTINGS: Settings = {
   levelChosen: false,
   learnPasses: LEARN_PASSES_DEFAULT,
   gamesTab: 'mine',
+  lichessSync: 'ask',
 };
 
 export class SettingsRepo {
@@ -1175,6 +1179,8 @@ export interface LibraryGame {
   year?: number;
   result: string;
   opening: string;
+  /** ECO code, empty when the game has none. */
+  eco: string;
 }
 export interface LibrarySearch {
   player?: string;
@@ -1186,6 +1192,9 @@ export interface LibrarySearch {
  * The user's own PGN collections. An import is written in steps and marked "done" only at the end; a cancelled or
  * interrupted import is removed completely, so no half collection is ever searched.
  */
+/** Rows in one INSERT of positions: two values each, well under SQLite's limit of 32,766 values per statement. */
+const POSITION_ROWS_PER_INSERT = 5000;
+
 export class LibraryRepo {
   constructor(private db: SqlDriver) {}
 
@@ -1194,21 +1203,26 @@ export class LibraryRepo {
     return Number(r.lastInsertId);
   }
 
-  /** Store games and their indexed positions for an import that is still running. */
-  async addGames(importId: number, games: { pgn: string; white: string; black: string; year?: number; result: string; opening: string; positions: string[] }[]): Promise<void> {
-    for (const g of games) {
-      const r = await this.db.execute(
-        `INSERT INTO pgn_game (import_id, white, black, year, result, opening, pgn) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [importId, g.white, g.black, g.year ?? null, g.result, g.opening, g.pgn],
+  /**
+   * Store games and their indexed positions for an import that is still running. Every statement is a round trip to the
+   * database and its own write, so the games go in with one INSERT for the whole part, and the positions in a few big ones.
+   * The new games get consecutive ids (one statement, one writer), so their ids follow from the last one.
+   */
+  async addGames(importId: number, games: { pgn: string; white: string; black: string; year?: number; result: string; opening: string; eco?: string; positions: string[] }[]): Promise<void> {
+    if (games.length === 0) return;
+    const r = await this.db.execute(
+      `INSERT INTO pgn_game (import_id, white, black, year, result, opening, eco, pgn) VALUES ${games.map(() => '(?, ?, ?, ?, ?, ?, ?, ?)').join(', ')}`,
+      games.flatMap((g) => [importId, g.white, g.black, g.year ?? null, g.result, g.opening, g.eco ?? '', g.pgn]),
+    );
+    const firstId = Number(r.lastInsertId) - games.length + 1;
+    const rows: [string, number][] = [];
+    games.forEach((g, i) => g.positions.forEach((fen) => rows.push([fen, firstId + i])));
+    for (let i = 0; i < rows.length; i += POSITION_ROWS_PER_INSERT) {
+      const part = rows.slice(i, i + POSITION_ROWS_PER_INSERT);
+      await this.db.execute(
+        `INSERT OR IGNORE INTO pgn_position (fen, game_id) VALUES ${part.map(() => '(?, ?)').join(', ')}`,
+        part.flatMap(([fen, id]) => [fen, id]),
       );
-      const gameId = Number(r.lastInsertId);
-      for (let i = 0; i < g.positions.length; i += 100) {
-        const part = g.positions.slice(i, i + 100);
-        await this.db.execute(
-          `INSERT OR IGNORE INTO pgn_position (fen, game_id) VALUES ${part.map(() => '(?, ?)').join(', ')}`,
-          part.flatMap((fen) => [fen, gameId]),
-        );
-      }
     }
     await this.db.execute(`UPDATE pgn_import SET games = games + ? WHERE id = ?`, [games.length, importId]);
   }
@@ -1221,7 +1235,56 @@ export class LibraryRepo {
   async removeImport(importId: number): Promise<void> {
     await this.db.execute(`DELETE FROM pgn_position WHERE game_id IN (SELECT id FROM pgn_game WHERE import_id = ?)`, [importId]);
     await this.db.execute(`DELETE FROM pgn_game WHERE import_id = ?`, [importId]);
+    await this.db.execute(`DELETE FROM lichess_game WHERE import_id = ?`, [importId]);
     await this.db.execute(`DELETE FROM pgn_import WHERE id = ?`, [importId]);
+  }
+
+  /** Which of these Lichess games the collection has had already (also those the user deleted: they do not come back). */
+  async knownLichessIds(importId: number, ids: string[]): Promise<Set<string>> {
+    const known = new Set<string>();
+    for (let at = 0; at < ids.length; at += POSITION_ROWS_PER_INSERT) {
+      const part = ids.slice(at, at + POSITION_ROWS_PER_INSERT);
+      const rows = await this.db.select<{ lichess_id: string }>(`SELECT lichess_id FROM lichess_game WHERE import_id = ? AND lichess_id IN (${part.map(() => '?').join(', ')})`, [importId, ...part]);
+      for (const r of rows) known.add(String(r.lichess_id));
+    }
+    return known;
+  }
+
+  async addLichessIds(importId: number, ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    await this.db.execute(`INSERT OR IGNORE INTO lichess_game (import_id, lichess_id) VALUES ${ids.map(() => '(?, ?)').join(', ')}`, ids.flatMap((id) => [importId, id]));
+  }
+
+  /** Remove one game of a collection. A collection left without games goes too. */
+  async removeGame(gameId: number): Promise<void> {
+    const rows = await this.db.select<{ import_id: number }>(`SELECT import_id FROM pgn_game WHERE id = ?`, [gameId]);
+    if (!rows[0]) return;
+    const importId = Number(rows[0].import_id);
+    await this.db.execute(`DELETE FROM pgn_position WHERE game_id = ?`, [gameId]);
+    await this.db.execute(`DELETE FROM pgn_game WHERE id = ?`, [gameId]);
+    await this.db.execute(`UPDATE pgn_import SET games = MAX(0, games - 1) WHERE id = ?`, [importId]);
+    const left = await this.db.select<{ n: number }>(`SELECT COUNT(*) AS n FROM pgn_game WHERE import_id = ?`, [importId]);
+    const synced = await this.db.select(`SELECT 1 FROM lichess_game WHERE import_id = ? LIMIT 1`, [importId]);
+    if (Number(left[0]?.n ?? 0) === 0 && synced.length === 0) await this.db.execute(`DELETE FROM pgn_import WHERE id = ?`, [importId]);
+  }
+
+  async gamesWithoutEco(afterId: number, limit: number): Promise<{ id: number; pgn: string }[]> {
+    const rows = await this.db.select<{ id: number; pgn: string }>(
+      `SELECT id, pgn FROM pgn_game WHERE eco = '' AND id > ? AND import_id IN (SELECT id FROM pgn_import WHERE status = 'done') ORDER BY id LIMIT ?`,
+      [afterId, limit],
+    );
+    return rows.map((r) => ({ id: Number(r.id), pgn: String(r.pgn) }));
+  }
+
+  /** The ECO code of several games in one statement; a game without a name of its opening gets the catalog's. */
+  async setEco(rows: { id: number; eco: string; opening: string }[]): Promise<void> {
+    if (rows.length === 0) return;
+    const ecoCases = rows.map(() => 'WHEN ? THEN ?').join(' ');
+    const nameCases = rows.map(() => 'WHEN ? THEN ?').join(' ');
+    await this.db.execute(
+      `UPDATE pgn_game SET eco = CASE id ${ecoCases} END, opening = CASE WHEN opening = '' THEN CASE id ${nameCases} END ELSE opening END WHERE id IN (${rows.map(() => '?').join(', ')})`,
+      [...rows.flatMap((r) => [r.id, r.eco]), ...rows.flatMap((r) => [r.id, r.opening]), ...rows.map((r) => r.id)],
+    );
   }
 
   /** Imports that never finished (the app closed during one) are removed completely. */
@@ -1245,15 +1308,22 @@ export class LibraryRepo {
       args.push(like, like);
     }
     if (q.opening?.trim()) {
-      where.push(`g.opening LIKE ?`);
-      args.push(`%${q.opening.trim()}%`);
+      const eco = ecoQuery(q.opening);
+      if (eco) {
+        // an ECO code, or the first letter and digit of a range: matched on the code, and still on the name
+        where.push(`(g.eco LIKE ? OR g.opening LIKE ?)`);
+        args.push(`${eco.prefix}%`, `%${q.opening.trim()}%`);
+      } else {
+        where.push(`g.opening LIKE ?`);
+        args.push(`%${q.opening.trim()}%`);
+      }
     }
     if (q.year) {
       where.push(`g.year = ?`);
       args.push(q.year);
     }
     const rows = await this.db.select<Record<string, SqlValue>>(
-      `SELECT g.id, g.import_id, g.white, g.black, g.year, g.result, g.opening FROM pgn_game g WHERE ${where.join(' AND ')} ORDER BY g.id DESC LIMIT ?`,
+      `SELECT g.id, g.import_id, g.white, g.black, g.year, g.result, g.opening, g.eco FROM pgn_game g WHERE ${where.join(' AND ')} ORDER BY g.id DESC LIMIT ?`,
       [...args, limit],
     );
     return rows.map(toLibraryGame);
@@ -1262,7 +1332,7 @@ export class LibraryRepo {
   /** Games of finished imports that reached a position (placement, side, castling and en passant as in the FEN). */
   async gamesAtPosition(key: string, limit = 50): Promise<LibraryGame[]> {
     const rows = await this.db.select<Record<string, SqlValue>>(
-      `SELECT g.id, g.import_id, g.white, g.black, g.year, g.result, g.opening
+      `SELECT g.id, g.import_id, g.white, g.black, g.year, g.result, g.opening, g.eco
        FROM pgn_position p JOIN pgn_game g ON g.id = p.game_id
        WHERE p.fen = ? AND g.import_id IN (SELECT id FROM pgn_import WHERE status = 'done') ORDER BY g.id DESC LIMIT ?`,
       [key, limit],
@@ -1285,6 +1355,7 @@ function toLibraryGame(r: Record<string, SqlValue>): LibraryGame {
     year: r.year == null ? undefined : Number(r.year),
     result: String(r.result),
     opening: String(r.opening),
+    eco: String(r.eco ?? ''),
   };
 }
 
