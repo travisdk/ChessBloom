@@ -1,9 +1,10 @@
 {
   "name": "chessbloom",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "license": "AGPL-3.0-only",
   "type": "module",
+  "packageManager": "pnpm@10.22.0",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -18,7 +19,8 @@
     "test:full": "pnpm typecheck && pnpm lint && vitest run && playwright test && pnpm tauri build",
     "data:wikibooks": "tsx scripts/build-wikibooks.ts",
     "data:puzzles": "tsx scripts/build-puzzles.ts",
-    "calibrate": "tsx scripts/calibrate.ts"
+    "calibrate": "tsx scripts/calibrate.ts",
+    "release:download": "node scripts/download-release.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

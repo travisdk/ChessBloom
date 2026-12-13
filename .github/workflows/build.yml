@@ -1,0 +1,117 @@
+name: Build packages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Tauri's system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev pkg-config patchelf xdg-utils
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install the Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: pnpm install --frozen-lockfile
+      - name: Build deb, rpm and AppImage
+        run: pnpm tauri build --bundles deb,rpm,appimage -- --locked
+        env:
+          # the AppImage tools are themselves AppImages; the runner has no FUSE
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+      - name: Check that Stockfish was in the built frontend
+        run: test -s dist/stockfish/stockfish-19-lite-single.js && test -s dist/stockfish/stockfish-19-lite-single.wasm
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-packages
+          path: |
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/rpm/*.rpm
+            src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+          retention-days: 1
+
+  windows:
+    name: Windows installer
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install the Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: pnpm install --frozen-lockfile
+      - name: Build the NSIS installer
+        run: pnpm tauri build --bundles nsis -- --locked
+      - name: Check that Stockfish was in the built frontend
+        shell: bash
+        run: test -s dist/stockfish/stockfish-19-lite-single.js && test -s dist/stockfish/stockfish-19-lite-single.wasm
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-packages
+          path: src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 1
+
+  collect:
+    name: Collect and checksum
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: '*-packages'
+          path: downloaded
+      - name: Gather the files and write SHA256SUMS
+        run: |
+          mkdir packages
+          find downloaded -type f -exec cp {} packages/ \;
+          version=$(node -p "require('./package.json').version")
+          cd packages
+          for file in *; do
+            case "$file" in
+              *"$version"*) ;;
+              *) echo "$file does not have version $version in its name"; exit 1 ;;
+            esac
+          done
+          sha256sum -- * > ../SHA256SUMS
+          mv ../SHA256SUMS .
+          ls -l
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: chessbloom-packages
+          path: packages/
+          if-no-files-found: error
+          retention-days: 30

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { PROBLEM_TEXT } from './loginText';
 import { authorUrl } from '../core/lichess';
+import { version as packageVersion } from '../../package.json';
 import { languages } from '../i18n';
 import type { Lang } from '../i18n';
 import type { Settings } from '../data/repositories';
@@ -21,6 +22,9 @@ import { GameSyncSettings } from './gameSync';
 import { useApp } from './app';
 import { ExternalLink, Page } from './components';
 import { useAsync } from './hooks';
+
+/** Shown as "1.0": the patch number is left out. */
+const APP_VERSION = packageVersion.split('.').slice(0, 2).join('.');
 
 const THEMES: Settings['boardTheme'][] = ['green', 'brown', 'blue', 'grey'];
 
@@ -307,6 +311,9 @@ export function SettingsPage() {
 
         <section className="panel about">
           <h2>{t('about')}</h2>
+          <p data-testid="about-version">
+            <strong>ChessBloom {APP_VERSION}</strong> · {t('aboutWorkInProgress')}
+          </p>
           <p>{t('aboutLicense')}</p>
           <p data-testid="about-author">
             © 2026 Henrik Juhl · GitHub:{' '}

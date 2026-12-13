@@ -9,3 +9,6 @@ scripts/.cache
 
 # output of the probes in scripts/real-app
 *.probe
+
+# packages fetched with pnpm release:download
+dist/release

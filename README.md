@@ -4,6 +4,10 @@
 
 # ChessBloom
 
+[![CI](https://github.com/travisdk/ChessBloom/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/travisdk/ChessBloom/actions/workflows/ci.yml)
+
+**Version 1.0 · work in progress.** More features will be added along the way.
+
 A free, open source chess opening trainer (Tauri 2 + React + TypeScript, AGPL-3.0).
 
 ## Development
@@ -175,7 +179,7 @@ The app suggests a short list of Lichess study authors (`src/data/curated-author
 ## Linux packages
 
 `pnpm tauri build` produces `.deb`, `.rpm`, an AppImage and a pacman package. **On Debian, Ubuntu and
-Linux Mint the `.deb` is recommended** (`sudo apt install ./chessbloom_0.1.0_amd64.deb`).
+Linux Mint the `.deb` is recommended** (`sudo apt install ./chessbloom_1.0.0_amd64.deb`).
 
 The AppImage's runtime has the FUSE library built in; it needs a `fusermount` or `fusermount3` program
 (package `fuse3` or `fuse`, present on Mint), **not** `libfuse2`. If it still does not start:
@@ -186,6 +190,22 @@ The AppImage's runtime has the FUSE library built in; it needs a `fusermount` or
 - Without FUSE at all: `./chessbloom_*.AppImage --appimage-extract-and-run` (or `APPIMAGE_EXTRACT_AND_RUN=1`).
 - Building the AppImage can hang at the `linuxdeploy` step when AppImageLauncher's binfmt handler
   intercepts it; build with `APPIMAGE_EXTRACT_AND_RUN=1 pnpm tauri build`.
+
+## Packages built on GitHub
+
+CI (`.github/workflows/ci.yml`) checks every push and pull request to `main` on Linux and Windows. The
+workflow *Build packages* (`.github/workflows/build.yml`) is started by hand (`gh workflow run build.yml`)
+and builds `.deb`, `.rpm`, AppImage and a Windows installer, with one `SHA256SUMS` for all of them. Nothing
+is released or signed; the files are kept as a workflow artifact for 30 days.
+
+```
+pnpm release:download   # latest successful build on main into dist/release, checksums verified (needs gh)
+```
+
+`dist/` is emptied by every build of the app, so copy the files elsewhere if you want to keep them.
+
+**The Windows installer is built by CI but has not yet been tried on a real Windows machine.** It is not
+signed, so Windows will warn before running it.
 
 ## Data and credits
 

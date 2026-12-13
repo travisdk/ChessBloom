@@ -1,0 +1,6 @@
+# Same line endings on every system: the Windows CI runner would otherwise check files out with CRLF.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary
+*.wasm binary
