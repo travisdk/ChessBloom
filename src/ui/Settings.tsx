@@ -308,6 +308,10 @@ export function SettingsPage() {
         <section className="panel about">
           <h2>{t('about')}</h2>
           <p>{t('aboutLicense')}</p>
+          <p data-testid="about-author">
+            © 2026 Henrik Juhl · GitHub:{' '}
+            <ExternalLink href="https://github.com/travisdk">travisdk</ExternalLink>
+          </p>
           <p>
             {t('creditOpenings')}{' '}
             <ExternalLink href="https://github.com/lichess-org/chess-openings">lichess-org/chess-openings</ExternalLink> (CC0-1.0).
