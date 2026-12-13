@@ -12,6 +12,7 @@ import { runEngineSelftestIfRequested } from './data/selftest';
 import { Repos } from './data/repositories';
 import { EXPLORER_CACHE_DAYS } from './core/explorer';
 import { migrate } from './data/schema';
+import { LogoMark } from './ui/LogoMark';
 import a from './assets/openings/a.tsv?raw';
 import b from './assets/openings/b.tsv?raw';
 import c from './assets/openings/c.tsv?raw';
@@ -20,8 +21,9 @@ import e from './assets/openings/e.tsv?raw';
 
 const root = createRoot(document.getElementById('root')!);
 root.render(
-  <div className="splash">
-    <span className="logo">♞</span> {APP_NAME}
+  <div className="splash" data-testid="splash">
+    <LogoMark size={203} />
+    <span>{APP_NAME}</span>
   </div>,
 );
 

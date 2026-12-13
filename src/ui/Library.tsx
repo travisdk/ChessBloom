@@ -155,10 +155,17 @@ export function LibraryImport({ start }: { start?: ImportSource }) {
 
 /** The game collection: search it, see what was imported and remove it, and a button to import more. */
 export function LibrarySection() {
-  const { repos, t, version, bump, go } = useApp();
+  const { repos, t, version, bump, go, settings, setSetting } = useApp();
   const imports = useAsync(() => repos.library.imports(), [version]);
   const [askRemove, setAskRemove] = useState<number | undefined>();
   const [removing, setRemoving] = useState(false);
+  const excluded = settings.excludedCollections;
+  // a collection is searched unless it is left out; the left-out ids of collections that are gone are dropped
+  const include = (id: number, on: boolean) => {
+    const present = (imports.data ?? []).map((i) => i.id);
+    const next = on ? excluded.filter((x) => x !== id) : [...excluded, id];
+    void setSetting('excludedCollections', next.filter((x) => present.includes(x)));
+  };
   return (
     <section className="library" aria-label={t('gamesTabCollection')} data-testid="library">
       <p className="muted">{t('libraryIntro')}</p>
@@ -172,11 +179,22 @@ export function LibrarySection() {
           {t('libraryNoneYet')}
         </p>
       )}
-      {imports.data && imports.data.length > 0 && <LibrarySearchBox />}
+      {imports.data && imports.data.length > 0 && (
+        <LibrarySearchBox excluded={excluded} allLeftOut={imports.data.every((i) => excluded.includes(i.id))} />
+      )}
       {imports.data && imports.data.length > 0 && (
         <ul className="library-imports" data-testid="library-imports">
           {imports.data.map((i) => (
             <li key={i.id} className="row-actions">
+              <label className="library-include">
+                <input
+                  type="checkbox"
+                  checked={!excluded.includes(i.id)}
+                  onChange={(e) => include(i.id, e.target.checked)}
+                  data-testid="library-include"
+                />{' '}
+                {t('libraryInclude')}
+              </label>
               <span>
                 {i.name} · {t('libraryGames', { n: i.games })}
               </span>
@@ -215,14 +233,20 @@ export function LibrarySection() {
   );
 }
 
-function LibrarySearchBox() {
+function LibrarySearchBox({ excluded, allLeftOut }: { excluded: number[]; allLeftOut: boolean }) {
   const { repos, t, go, version, bump } = useApp();
   const [q, setQ] = useState({ player: '', opening: '', year: '' });
   const [found, setFound] = useState<LibraryGame[] | undefined>();
   const [askDelete, setAskDelete] = useState<number | undefined>();
+  const excludedKey = excluded.join(',');
   async function search() {
     const year = Number(q.year);
-    const query: LibrarySearch = { player: q.player, opening: q.opening, year: Number.isInteger(year) && year > 0 ? year : undefined };
+    const query: LibrarySearch = {
+      player: q.player,
+      opening: q.opening,
+      year: Number.isInteger(year) && year > 0 ? year : undefined,
+      excludeImports: excluded,
+    };
     setFound(await repos.library.search(query));
   }
   const set = (patch: Partial<typeof q>) => setQ((s) => ({ ...s, ...patch }));
@@ -230,7 +254,7 @@ function LibrarySearchBox() {
   useEffect(() => {
     void search();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version]);
+  }, [version, excludedKey]);
   return (
     <div className="library-search" data-testid="library-search">
       <div className="row-actions">
@@ -252,7 +276,7 @@ function LibrarySearchBox() {
       </div>
       {found && found.length === 0 && (
         <p className="muted small" data-testid="library-nothing">
-          {t('libraryEmpty')}
+          {allLeftOut ? t('libraryAllLeftOut') : t('libraryEmpty')}
         </p>
       )}
       {found && found.length > 0 && (

@@ -46,6 +46,8 @@ export interface Settings {
   learnPasses: Passes;
   /** The tab of the Games screen the user looked at last. */
   gamesTab: GamesTab;
+  /** The collections (by id) the user has left out of the searches. A collection not listed here is searched. */
+  excludedCollections: number[];
   /** Keep a collection of the user's own Lichess games up to date. 'ask': not asked yet. */
   lichessSync: 'ask' | 'on' | 'off';
 }
@@ -67,6 +69,7 @@ export const DEFAULT_SETTINGS: Settings = {
   levelChosen: false,
   learnPasses: LEARN_PASSES_DEFAULT,
   gamesTab: 'mine',
+  excludedCollections: [],
   lichessSync: 'ask',
 };
 
@@ -1186,6 +1189,15 @@ export interface LibrarySearch {
   player?: string;
   opening?: string;
   year?: number;
+  /** Collections (import ids) left out of the search. */
+  excludeImports?: number[];
+}
+
+/** SQL that keeps out the games of the given imports; nothing when there are none to leave out. */
+function excludeImportsSql(column: string, ids: number[] | undefined): { sql: string; args: number[] } {
+  const list = [...new Set(ids ?? [])];
+  if (list.length === 0) return { sql: '', args: [] };
+  return { sql: ` AND ${column} NOT IN (${list.map(() => '?').join(', ')})`, args: list };
 }
 
 /**
@@ -1322,20 +1334,22 @@ export class LibraryRepo {
       where.push(`g.year = ?`);
       args.push(q.year);
     }
+    const left = excludeImportsSql('g.import_id', q.excludeImports);
     const rows = await this.db.select<Record<string, SqlValue>>(
-      `SELECT g.id, g.import_id, g.white, g.black, g.year, g.result, g.opening, g.eco FROM pgn_game g WHERE ${where.join(' AND ')} ORDER BY g.id DESC LIMIT ?`,
-      [...args, limit],
+      `SELECT g.id, g.import_id, g.white, g.black, g.year, g.result, g.opening, g.eco FROM pgn_game g WHERE ${where.join(' AND ')}${left.sql} ORDER BY g.id DESC LIMIT ?`,
+      [...args, ...left.args, limit],
     );
     return rows.map(toLibraryGame);
   }
 
   /** Games of finished imports that reached a position (placement, side, castling and en passant as in the FEN). */
-  async gamesAtPosition(key: string, limit = 50): Promise<LibraryGame[]> {
+  async gamesAtPosition(key: string, limit = 50, excludeImports: number[] = []): Promise<LibraryGame[]> {
+    const left = excludeImportsSql('g.import_id', excludeImports);
     const rows = await this.db.select<Record<string, SqlValue>>(
       `SELECT g.id, g.import_id, g.white, g.black, g.year, g.result, g.opening, g.eco
        FROM pgn_position p JOIN pgn_game g ON g.id = p.game_id
-       WHERE p.fen = ? AND g.import_id IN (SELECT id FROM pgn_import WHERE status = 'done') ORDER BY g.id DESC LIMIT ?`,
-      [key, limit],
+       WHERE p.fen = ? AND g.import_id IN (SELECT id FROM pgn_import WHERE status = 'done')${left.sql} ORDER BY g.id DESC LIMIT ?`,
+      [key, ...left.args, limit],
     );
     return rows.map(toLibraryGame);
   }

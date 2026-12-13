@@ -19,6 +19,7 @@ import { GameSyncPrompt, useGameSync } from './ui/gameSync';
 import { TopNav } from './ui/TopNav';
 import { ECO_BACKFILL_KEY, backfillEco } from './core/libraryImport';
 import { FullscreenButton } from './ui/FullscreenButton';
+import { LogoMark } from './ui/LogoMark';
 import { Screen } from './ui/pages';
 import { PageSlot } from './ui/keepAlive';
 import { pageKey, resumeRoute, showPage } from './core/pageHistory';
@@ -204,7 +205,7 @@ export function App({ repos, catalog, initial }: { repos: Repos; catalog: Catalo
       <div className={`app theme-${settings.boardTheme} pieces-${settings.pieceSet}`}>
         <header className="topbar">
           <button className="brand" onClick={() => go({ name: 'home' })} aria-label={APP_NAME}>
-            <span className="logo">♞</span> {APP_NAME}
+            <LogoMark size={54} /> {APP_NAME}
           </button>
           <TopNav />
           {stack.length > 1 && (

@@ -207,3 +207,35 @@ test('ECO codes: the opening search on Home finds openings by code, and the coll
   await page.getByTestId('library-search-go').click();
   await expect(page.getByTestId('library-nothing')).toBeVisible();
 });
+
+test('a collection left out of the search is not found, and is found again when ticked', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('nav-add').click();
+  await page.getByTestId('add-kind-collection').click();
+  await page.getByTestId('library-file').setInputFiles(pgnFile('club.pgn', OWN_PGN_FILE));
+  await page.getByTestId('library-see').click();
+  await expect(page.getByTestId('library-game')).toHaveCount(2);
+
+  // left out: nothing is found, and the page says why
+  await page.getByTestId('library-include').uncheck();
+  await expect(page.getByTestId('library-game')).toHaveCount(0);
+  await expect(page.getByTestId('library-nothing')).toContainText('No collection is included');
+  await page.getByTestId('library-player').fill('Hansen');
+  await page.getByTestId('library-search-go').click();
+  await expect(page.getByTestId('library-game')).toHaveCount(0);
+
+  // ticked again: the games come back
+  await page.getByTestId('library-player').fill('');
+  await page.getByTestId('library-include').check();
+  await expect(page.getByTestId('library-game')).toHaveCount(2);
+
+  // left out again, and it stays left out after a restart (the browser database is saved with a short debounce)
+  await page.getByTestId('library-include').uncheck();
+  await expect(page.getByTestId('library-game')).toHaveCount(0);
+  await page.waitForTimeout(900);
+  await page.reload();
+  await page.getByTestId('nav-games').click();
+  await page.getByTestId('games-tab-collection').click();
+  await expect(page.getByTestId('library-include')).not.toBeChecked();
+  await expect(page.getByTestId('library-game')).toHaveCount(0);
+});
