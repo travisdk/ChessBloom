@@ -45,12 +45,14 @@ button { cursor: pointer; }
 kbd { font: 0.72em ui-monospace, monospace; background: rgba(127,127,127,0.18); border-radius: 6px; padding: 0.05em 0.45em; margin-left: 0.4em; }
 
 .splash, .fatal { display: grid; place-items: center; height: 100%; font-size: 1.6rem; gap: 0.5rem; }
+.splash { align-content: center; }
 .fatal { white-space: pre-wrap; padding: 2rem; font-size: 0.9rem; place-items: start; }
 
 .app { min-height: 100%; display: flex; flex-direction: column; }
 .topbar { display: flex; align-items: center; gap: 1.5rem; padding: 0.8rem 2rem; background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
 .brand { border: 0; background: none; font-weight: 700; font-size: 1.25rem; display: flex; align-items: center; gap: 0.5rem; padding: 0.2rem 0.4rem; }
-.logo { color: var(--accent); font-size: 1.6em; line-height: 1; }
+/* the logo has a white background: a green outline in the layout's accent colour keeps its edge visible */
+.logo { display: block; flex: none; border-radius: 22%; box-shadow: 0 0 0 2px var(--accent); }
 .topbar nav { display: flex; flex-wrap: nowrap; gap: 0.25rem; flex: 1; min-width: 0; position: relative; }
 .nav-item { border: 0; background: none; padding: 0.5rem 0.9rem; border-radius: 999px; color: var(--muted); font-weight: 500; }
 .nav-item:hover { background: var(--surface-2); }
@@ -70,7 +72,8 @@ kbd { font: 0.72em ui-monospace, monospace; background: rgba(127,127,127,0.18); 
   .subtitle { margin-top: 0.2rem; }
   .two-col { gap: 1.6rem; }
 }
-.hero-title { font-size: 2.4rem; margin-bottom: 1.5rem; }
+/* the same size as the title of every other page (the h1 rules) */
+.hero-title { margin-bottom: 1.5rem; }
 .crumbs .link-button { color: var(--muted); }
 section { margin-bottom: 2rem; }
 .muted { color: var(--muted); }
@@ -354,7 +357,11 @@ button.danger:has(> .trash-icon) { display: inline-flex; align-items: center; ju
 .icon-btn { padding: 0.45rem 0.6rem; line-height: 0; border-radius: 999px; }
 .icon-btn.active { background: var(--accent-soft); color: var(--accent-strong); }
 .nav-item { padding: 0.5rem 0.75rem; white-space: nowrap; }
-@media (max-width: 1100px) { .topbar { gap: 0.8rem; padding-left: 1rem; padding-right: 1rem; } }
+.topbar { --bar-pad: 2rem; --bar-gap: 1.5rem; }
+@media (max-width: 1100px) { .topbar { --bar-pad: 1rem; --bar-gap: 0.8rem; gap: var(--bar-gap); padding-left: var(--bar-pad); padding-right: var(--bar-pad); } }
+/* the menu starts on the left edge of the page heading (the .page column: max 1180px, 2rem padding). The logo keeps its place;
+   the brand box is as wide as the space in front of the menu, but never narrower than its own content. */
+.topbar .brand { box-sizing: border-box; width: max(0px, calc(max(2rem - var(--bar-pad), 50% + 2rem - 590px) - var(--bar-gap))); min-width: max-content; }
 .row-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.5rem 0; }
 .row-between { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .position-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.8rem 0; }

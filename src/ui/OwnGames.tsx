@@ -16,9 +16,13 @@ function useHasCollection() {
 
 /** The user's own imported games that reached a position, to open at that position. Nothing at all without a collection. */
 export function OwnGamesHere({ fen, always }: { fen: string; always?: boolean }) {
-  const { repos, t, go, version } = useApp();
+  const { repos, t, go, version, settings } = useApp();
   const has = useHasCollection();
-  const found = useAsync(() => (has ? repos.library.gamesAtPosition(positionKey(fen), ASKED) : Promise.resolve([])), [fen, has, version]);
+  const excludedKey = settings.excludedCollections.join(',');
+  const found = useAsync(
+    () => (has ? repos.library.gamesAtPosition(positionKey(fen), ASKED, settings.excludedCollections) : Promise.resolve([])),
+    [fen, has, version, excludedKey],
+  );
   if (!has && !always) return null;
   const games = found.data ?? [];
   return (

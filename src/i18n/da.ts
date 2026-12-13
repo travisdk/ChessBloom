@@ -229,6 +229,8 @@ export const da: Partial<Record<keyof typeof en, string>> = {
   libraryYear: 'År',
   librarySearch: 'Søg',
   libraryEmpty: 'Intet passer.',
+  libraryInclude: 'Med i søgningen',
+  libraryAllLeftOut: 'Ingen samling er med i søgningen. Sæt mindst ét hak ved en samling.',
   libraryGames: '{n} partier',
   libraryRemove: 'Fjern samling',
   libraryRemoveAsk: 'Fjern "{name}" og dens {n} partier? Det kan ikke fortrydes.',

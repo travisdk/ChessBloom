@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo/chessbloom.svg" width="96" height="96" alt="ChessBloom logo">
+</p>
+
 # ChessBloom
 
 A free, open source chess opening trainer (Tauri 2 + React + TypeScript, AGPL-3.0).

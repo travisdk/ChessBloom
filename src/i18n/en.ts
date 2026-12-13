@@ -235,6 +235,8 @@ export const en = {
   libraryYear: 'Year',
   librarySearch: 'Search',
   libraryEmpty: 'Nothing matches.',
+  libraryInclude: 'Included in search',
+  libraryAllLeftOut: 'No collection is included in the search. Tick at least one collection.',
   libraryGames: '{n} games',
   libraryRemove: 'Remove collection',
   libraryRemoveAsk: 'Remove "{name}" and its {n} games? This cannot be undone.',
