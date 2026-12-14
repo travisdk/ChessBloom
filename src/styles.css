@@ -125,6 +125,8 @@ button.card:hover { transform: translateY(-2px); }
 .dot.black { background: #222; }
 .pill { display: inline-block; font-size: 0.75rem; padding: 0.1rem 0.6rem; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-weight: 600; width: fit-content; }
 .pill.mine { background: var(--accent-soft); color: var(--accent-strong); }
+/* "Beta" next to the version in About: small and quiet, in the theme's own colours */
+.beta-badge { display: inline-block; margin-left: 0.35rem; padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; vertical-align: 0.1em; background: var(--accent-soft); color: var(--accent-strong); }
 .mini { width: 100%; aspect-ratio: 1; pointer-events: none; }
 .progress { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
 .progress-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.3s; }

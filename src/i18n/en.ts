@@ -335,6 +335,7 @@ export const en = {
   badUsername: 'That does not look like a Lichess username.',
   about: 'About',
   aboutWorkInProgress: 'ChessBloom is a work in progress. More features will be added along the way.',
+  betaBadge: 'Beta',
   aboutLicense: 'Free and open source software under the AGPL-3.0 license.',
   creditOpenings: 'Opening names and lines come from',
   creditStudies: 'Studies are written by their authors and shown with credit and a link to the original. Nothing is copied into the app.',

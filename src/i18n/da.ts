@@ -327,6 +327,7 @@ export const da: Partial<Record<keyof typeof en, string>> = {
   badUsername: 'Det ligner ikke et Lichess-brugernavn.',
   about: 'Om',
   aboutWorkInProgress: 'ChessBloom er stadig under udvikling. Der kommer løbende flere funktioner.',
+  betaBadge: 'Beta',
   aboutLicense: 'Gratis open source-software under AGPL-3.0-licensen.',
   creditOpenings: 'Åbningsnavne og -linjer stammer fra',
   creditStudies: 'Studies er skrevet af deres forfattere og vises med kreditering og link til originalen. Intet er kopieret ind i appen.',

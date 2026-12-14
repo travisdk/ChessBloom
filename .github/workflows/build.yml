@@ -39,6 +39,19 @@ jobs:
         env:
           # the AppImage tools are themselves AppImages; the runner has no FUSE
           APPIMAGE_EXTRACT_AND_RUN: '1'
+      - name: Give the .deb a Debian version (1.0.0-beta.1 becomes 1.0.0~beta.1, which sorts before 1.0.0)
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          debian_version=$(echo "$version" | sed 's/-/~/')
+          for deb in src-tauri/target/release/bundle/deb/*.deb; do
+            work=$(mktemp -d)
+            dpkg-deb -R "$deb" "$work/pkg"
+            sed -i "s/^Version: .*/Version: $debian_version/" "$work/pkg/DEBIAN/control"
+            dpkg-deb --root-owner-group -b "$work/pkg" "$deb"
+            test "$(dpkg-deb -f "$deb" Version)" = "$debian_version"
+            rm -rf "$work"
+          done
       - name: Check that Stockfish was in the built frontend
         run: test -s dist/stockfish/stockfish-19-lite-single.js && test -s dist/stockfish/stockfish-19-lite-single.wasm
       - uses: actions/upload-artifact@v7

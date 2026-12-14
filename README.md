@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/travisdk/ChessBloom/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/travisdk/ChessBloom/actions/workflows/ci.yml)
 
-**Version 1.0 · work in progress.** More features will be added along the way.
+**Version 1.0 beta 1 · work in progress.** More features will be added along the way.
 
 A free, open source chess opening trainer (Tauri 2 + React + TypeScript, AGPL-3.0).
 
@@ -179,7 +179,7 @@ The app suggests a short list of Lichess study authors (`src/data/curated-author
 ## Linux packages
 
 `pnpm tauri build` produces `.deb`, `.rpm`, an AppImage and a pacman package. **On Debian, Ubuntu and
-Linux Mint the `.deb` is recommended** (`sudo apt install ./chessbloom_1.0.0_amd64.deb`).
+Linux Mint the `.deb` is recommended** (`sudo apt install ./chessbloom_1.0.0-beta.1_amd64.deb`).
 
 The AppImage's runtime has the FUSE library built in; it needs a `fusermount` or `fusermount3` program
 (package `fuse3` or `fuse`, present on Mint), **not** `libfuse2`. If it still does not start:
@@ -195,8 +195,13 @@ The AppImage's runtime has the FUSE library built in; it needs a `fusermount` or
 
 CI (`.github/workflows/ci.yml`) checks every push and pull request to `main` on Linux and Windows. The
 workflow *Build packages* (`.github/workflows/build.yml`) is started by hand (`gh workflow run build.yml`)
-and builds `.deb`, `.rpm`, AppImage and a Windows installer, with one `SHA256SUMS` for all of them. Nothing
+and builds `.deb`, `.rpm`, AppImage and a Windows installer (NSIS, `.exe`), with one `SHA256SUMS` for all of them. Nothing
 is released or signed; the files are kept as a workflow artifact for 30 days.
+
+For the version 1.0.0-beta.1 the files are `chessbloom_1.0.0-beta.1_amd64.deb`, `chessbloom-1.0.0-beta.1-1.x86_64.rpm`,
+`chessbloom_1.0.0-beta.1_amd64.AppImage` and `ChessBloom_1.0.0-beta.1_x64-setup.exe`. The version inside the `.deb` is
+`1.0.0~beta.1` and inside the `.rpm` `1.0.0~beta.1`, so both sort before 1.0.0. An MSI is not built: it allows only numeric
+pre-release labels.
 
 ```
 pnpm release:download   # latest successful build on main into dist/release, checksums verified (needs gh)
