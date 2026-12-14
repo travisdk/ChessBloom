@@ -1,6 +1,6 @@
 [package]
 name = "chessbloom"
-version = "1.0.0"
+version = "1.0.0-beta.1"
 description = "Free, open source chess opening trainer"
 license = "AGPL-3.0-only"
 edition = "2021"
