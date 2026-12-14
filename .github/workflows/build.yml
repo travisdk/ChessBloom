@@ -13,7 +13,9 @@ concurrency:
 jobs:
   linux:
     name: Linux packages
-    runs-on: ubuntu-latest
+    # The oldest Ubuntu runner GitHub offers: the packages need a glibc at least as new as the build system's.
+    # GitHub retires this image on 2027-04-17 (actions/runner-images#14254).
+    runs-on: ubuntu-22.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -33,6 +35,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          # never reuse objects compiled against a newer glibc
+          key: ubuntu-22.04
       - run: pnpm install --frozen-lockfile
       - name: Build deb, rpm and AppImage
         run: pnpm tauri build --bundles deb,rpm,appimage -- --locked

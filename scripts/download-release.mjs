@@ -2,7 +2,7 @@
 // checks them against SHA256SUMS and only then replaces what was there. Needs gh, logged in.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -38,6 +38,8 @@ const incoming = mkdtempSync(join(dist, '.release-'));
 try {
   gh(['run', 'download', String(run.databaseId), '--name', ARTIFACT, '--dir', incoming]);
   const files = verify(incoming);
+  // GitHub artifacts do not keep the executable bit, and an AppImage is started directly
+  for (const name of files.filter((n) => n.endsWith('.AppImage'))) chmodSync(join(incoming, name), 0o755);
   rmSync(release, { recursive: true, force: true });
   renameSync(incoming, release);
   for (const name of files) console.log(`${(statSync(join(release, name)).size / 1e6).toFixed(1).padStart(7)} MB  dist/release/${name}`);

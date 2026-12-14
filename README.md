@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/travisdk/ChessBloom/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/travisdk/ChessBloom/actions/workflows/ci.yml)
 
-**Version 1.0 beta 1 · work in progress.** More features will be added along the way.
+**Version 1.0 beta 2 · work in progress.** More features will be added along the way.
 
 A free, open source chess opening trainer (Tauri 2 + React + TypeScript, AGPL-3.0).
 
@@ -179,9 +179,26 @@ The app suggests a short list of Lichess study authors (`src/data/curated-author
 ## Linux packages
 
 `pnpm tauri build` produces `.deb`, `.rpm`, an AppImage and a pacman package. **On Debian, Ubuntu and
-Linux Mint the `.deb` is recommended** (`sudo apt install ./chessbloom_1.0.0-beta.1_amd64.deb`).
+Linux Mint the `.deb` is recommended** (`sudo apt install ./chessbloom_1.0.0-beta.2_amd64.deb`).
 
-The AppImage's runtime has the FUSE library built in; it needs a `fusermount` or `fusermount3` program
+### Which Linux versions
+
+The packages on GitHub are built on **Ubuntu 22.04** and need glibc 2.35 or newer. Tried so far:
+
+| Package | Tried on | How |
+| --- | --- | --- |
+| `.deb` | Ubuntu 22.04 and 24.04 (containers) | installed with apt, engine self-test and start on a virtual screen |
+| `.rpm` | Fedora 45 (container) | installed with dnf, engine self-test and start on a virtual screen |
+| AppImage | Linux Mint 22.3 (a real installation) | engine self-test and start on a virtual screen |
+| AppImage | Ubuntu 22.04 and 24.04 (containers) | unpacked, engine self-test and start on a virtual screen |
+
+The AppImage uses the system's graphics libraries, among them `libGLESv2.so.2` (package `libgles2` on Ubuntu and Mint).
+Desktop installations have it; a minimal system may not. None of the tests covers graphics hardware.
+
+The builds move to a newer system when GitHub retires the Ubuntu 22.04 runner (2027-04-17).
+
+A downloaded AppImage must be made executable first (`chmod +x chessbloom_*.AppImage`);
+`pnpm release:download` does that. The AppImage's runtime has the FUSE library built in; it needs a `fusermount` or `fusermount3` program
 (package `fuse3` or `fuse`, present on Mint), **not** `libfuse2`. If it still does not start:
 
 - With **AppImageLauncher** installed, starting any AppImage opens its *Desktop Integration* window
@@ -198,9 +215,9 @@ workflow *Build packages* (`.github/workflows/build.yml`) is started by hand (`g
 and builds `.deb`, `.rpm`, AppImage and a Windows installer (NSIS, `.exe`), with one `SHA256SUMS` for all of them. Nothing
 is released or signed; the files are kept as a workflow artifact for 30 days.
 
-For the version 1.0.0-beta.1 the files are `chessbloom_1.0.0-beta.1_amd64.deb`, `chessbloom-1.0.0-beta.1-1.x86_64.rpm`,
-`chessbloom_1.0.0-beta.1_amd64.AppImage` and `ChessBloom_1.0.0-beta.1_x64-setup.exe`. The version inside the `.deb` is
-`1.0.0~beta.1` and inside the `.rpm` `1.0.0~beta.1`, so both sort before 1.0.0. An MSI is not built: it allows only numeric
+For the version 1.0.0-beta.2 the files are `chessbloom_1.0.0-beta.2_amd64.deb`, `chessbloom-1.0.0-beta.2-1.x86_64.rpm`,
+`chessbloom_1.0.0-beta.2_amd64.AppImage` and `ChessBloom_1.0.0-beta.2_x64-setup.exe`. The version inside the `.deb` is
+`1.0.0~beta.2` and inside the `.rpm` `1.0.0~beta.2`, so both sort before 1.0.0. An MSI is not built: it allows only numeric
 pre-release labels.
 
 ```
