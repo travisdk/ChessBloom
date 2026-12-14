@@ -226,8 +226,8 @@ pnpm release:download   # latest successful build on main into dist/release, che
 
 `dist/` is emptied by every build of the app, so copy the files elsewhere if you want to keep them.
 
-**The Windows installer is built by CI but has not yet been tried on a real Windows machine.** It is not
-signed, so Windows will warn before running it.
+The Windows installer (NSIS, `.exe`) of **1.0.0-beta.2** has been tried on **Windows 11**. It is not signed, so Windows will
+warn before running it.
 
 ## Data and credits
 
