@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { chooseSide, continueAfterImport, playLearnLine, playMove, SAN_SQUARES } from './helpers';
+import { chooseSide, continueAfterImport, mockNetwork, playLearnLine, playMove, SAN_SQUARES } from './helpers';
 
 // White plays 3.Bc4 or 3.Bb5 after 2...Nc6. The first one in the study is the chosen move; the other is set aside.
 const TWO_BISHOPS_PGN = `[Event "Two bishop moves"]
@@ -8,6 +8,11 @@ const TWO_BISHOPS_PGN = `[Event "Two bishop moves"]
 
 1. e4 e5 2. Nf3 Nc6 3. Bc4 ( 3. Bb5 a6 4. Ba4 ) 3... Bc5 4. c3 *
 `;
+
+// the app looks up authors' studies in the background: nothing of that may leave the machine
+test.beforeEach(async ({ page }) => {
+  await mockNetwork(page);
+});
 
 /** In Drill: play a move on the board. */
 async function playInDrill(page: Page, san: string) {
