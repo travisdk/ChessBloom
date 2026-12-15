@@ -3,7 +3,9 @@ Categories={{categories}}
 Comment=Chess repertoire trainer
 Exec={{exec}}
 StartupWMClass={{exec}}
-Icon={{icon}}
+# Absolute path on purpose: the launcher finds the icon without looking it up in the
+# hicolor icon theme (and its icon-theme.cache), so it does not depend on that lookup.
+Icon=/usr/share/icons/hicolor/512x512/apps/repmaster.png
 Name=RepMaster
 Terminal=false
 Type=Application
