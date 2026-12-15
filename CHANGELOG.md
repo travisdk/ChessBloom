@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-beta.4
+
+- No changes to the app compared with 1.0.0-beta.3. A new build to test the packages and the CI.
+
 ## 1.0.0-beta.3
 
 - Renamed to RepMaster, with a new logo and the identifier `dk.henrikjuhl.repmaster`. On the first start your repertoire,
