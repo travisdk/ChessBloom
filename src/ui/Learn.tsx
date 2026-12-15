@@ -67,7 +67,7 @@ export function LearnPage({ id, focusNode }: { id: number; focusNode?: number })
 
 /** Timing of the walk-through; the tests make it quick. */
 function timing() {
-  const t = (window as unknown as { __CHESSBLOOM_TEST__?: { learnAutoMs?: number; learnRoundMs?: number } }).__CHESSBLOOM_TEST__;
+  const t = (window as unknown as { __REPMASTER_TEST__?: { learnAutoMs?: number; learnRoundMs?: number } }).__REPMASTER_TEST__;
   return { autoMs: t?.learnAutoMs ?? LEARN_AUTO_MS, roundMs: t?.learnRoundMs ?? LEARN_ROUND_PAUSE_MS };
 }
 

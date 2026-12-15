@@ -259,7 +259,7 @@ test('tactics: a puzzle solved without a mistake is not shown again; a failed on
   await expect(page.getByTestId('puzzle-result')).toContainText('It will come back in a few days');
 
   const counts = await page.evaluate(async () => {
-    const z = (window as unknown as { __chessbloom: { repos: { puzzles: { counts(): Promise<{ solved: number; cards: number }> } } } }).__chessbloom;
+    const z = (window as unknown as { __repmaster: { repos: { puzzles: { counts(): Promise<{ solved: number; cards: number }> } } } }).__repmaster;
     return z.repos.puzzles.counts();
   });
   expect(counts).toEqual({ solved: 1, cards: 1 });
@@ -286,7 +286,7 @@ test('tactics: failed puzzles come back in "Train now", a few a day', async ({ p
   // not due today (it comes back in a few days): nothing to train
   await expect(page.getByTestId('train-now')).toHaveCount(0);
   await page.evaluate(async () => {
-    const z = (window as unknown as { __chessbloom: { repos: { db: { execute(sql: string, p?: unknown[]): Promise<unknown> } }; bump(): void } }).__chessbloom;
+    const z = (window as unknown as { __repmaster: { repos: { db: { execute(sql: string, p?: unknown[]): Promise<unknown> } }; bump(): void } }).__repmaster;
     await z.repos.db.execute(`UPDATE puzzle_card SET due = 0`);
     z.bump();
   });
@@ -310,7 +310,7 @@ test("today's plan on the front page: a due repetition first, then a new move", 
   // an opening with seven of White's moves, all new but 1.e4, which is due for a repetition
   const tree = treeFromPgn(SIMPLE_WHITE_PGN, 'white')!;
   await page.evaluate(async (t) => {
-    const z = (window as unknown as { __chessbloom: { repos: { openings: { create(i: object, tree: unknown, now: number): Promise<number> }; cards: { ensureCards(id: number, idxs: number[], now: number): Promise<number> }; db: { execute(sql: string, p?: unknown[]): Promise<unknown> } }; bump(): void } }).__chessbloom;
+    const z = (window as unknown as { __repmaster: { repos: { openings: { create(i: object, tree: unknown, now: number): Promise<number> }; cards: { ensureCards(id: number, idxs: number[], now: number): Promise<number> }; db: { execute(sql: string, p?: unknown[]): Promise<unknown> } }; bump(): void } }).__repmaster;
     const now = Date.now();
     const id = await z.repos.openings.create({ name: 'Italian', color: 'white', sourceKind: 'pgn' }, t, now);
     const mine = t.nodes.filter((n: { isUserMove: boolean }) => n.isUserMove).map((n: { id: number }) => n.id);

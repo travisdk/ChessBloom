@@ -78,7 +78,7 @@ describe('the list the app uses: a fetched copy when it is valid, otherwise the 
 
 describe('where the list comes from', () => {
   it('the URL points at the authors-v3 tag, at the file in the repository', () => {
-    expect(CURATED_AUTHORS_URL).toBe('https://raw.githubusercontent.com/travisdk/ChessBloom/authors-v3/src/data/curated-authors.json');
+    expect(CURATED_AUTHORS_URL).toBe('https://raw.githubusercontent.com/travisdk/RepMaster/authors-v3/src/data/curated-authors.json');
   });
 
   it('nothing fetches the list on start: only the settings screen refers to it', () => {

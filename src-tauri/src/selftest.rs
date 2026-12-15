@@ -1,4 +1,4 @@
-//! `chessbloom --engine-selftest`: starts the app, lets the page run the bundled chess engine on a
+//! `repmaster --engine-selftest`: starts the app, lets the page run the bundled chess engine on a
 //! known position, prints the result and exits. Used to prove that the WebAssembly engine really
 //! runs inside the system's web view (WebKitGTK, WebView2), not only in a desktop browser.
 

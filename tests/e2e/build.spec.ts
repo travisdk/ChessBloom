@@ -225,7 +225,7 @@ test('"Find gaps": lists what is missing with how often it happens, and fills it
 
   const stats = () =>
     page.evaluate(async () => {
-      const z = (window as unknown as { __chessbloom: { repos: { openings: { list: () => Promise<{ id: number }[]>; stats: (n: number) => Promise<Map<number, { learned: number; totalMoves: number }>> } } } }).__chessbloom;
+      const z = (window as unknown as { __repmaster: { repos: { openings: { list: () => Promise<{ id: number }[]>; stats: (n: number) => Promise<Map<number, { learned: number; totalMoves: number }>> } } } }).__repmaster;
       const row = (await z.repos.openings.list())[0]!;
       const s = (await z.repos.openings.stats(Date.now())).get(row.id)!;
       return { learned: s.learned, total: s.totalMoves };

@@ -1,7 +1,7 @@
-import logoUrl from '../../assets/logo/chessbloom.svg?url';
+import logoUrl from '../../assets/logo/repmaster.svg?url';
 
 /**
- * The ChessBloom logo. Decorative: the app name next to it, or the button's aria-label, is what
+ * The RepMaster logo. Decorative: the app name next to it, or the button's aria-label, is what
  * screen readers announce, so the image is hidden from them and has no alt text.
  */
 export function LogoMark({ size = 24 }: { size?: number }) {

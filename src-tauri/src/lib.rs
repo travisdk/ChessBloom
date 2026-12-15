@@ -32,5 +32,5 @@ pub fn run() {
             selftest::selftest_done
         ])
         .run(tauri::generate_context!())
-        .expect("error while running ChessBloom");
+        .expect("error while running RepMaster");
 }

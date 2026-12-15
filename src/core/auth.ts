@@ -2,7 +2,7 @@ import { LICHESS_BASE } from './config';
 import type { HttpClient } from './lichess';
 
 /** Lichess accepts any unique id for public clients (no registration, no secret). */
-export const LICHESS_CLIENT_ID = 'chessbloom';
+export const LICHESS_CLIENT_ID = 'repmaster';
 /** How long we wait for the user to finish in the browser. */
 export const LOGIN_TIMEOUT_S = 180;
 export const CALLBACK_PATH = '/callback';
