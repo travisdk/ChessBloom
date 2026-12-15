@@ -5,7 +5,7 @@
  *   pnpm data:wikibooks -- --limit 30
  *
  * Follows the Wikimedia API etiquette: descriptive User-Agent with contact, one request at a time
- * with a pause, `maxlag`, and waits when told to (Retry-After). Set CHESSBLOOM_CONTACT to the project's
+ * with a pause, `maxlag`, and waits when told to (Retry-After). Set REPMASTER_CONTACT to the project's
  * repository URL.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -20,8 +20,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'src/data/wikibooks/positions.json');
 const CACHE = join(ROOT, 'scripts/.cache/wikibooks');
 const API = 'https://en.wikibooks.org/w/api.php';
-const CONTACT = process.env.CHESSBLOOM_CONTACT ?? 'https://github.com/travisdk/ChessBloom';
-const USER_AGENT = `ChessBloom-data-build/1.0 (${CONTACT}; chess opening trainer, offline data build) node/${process.versions.node}`;
+const CONTACT = process.env.REPMASTER_CONTACT ?? 'https://github.com/travisdk/RepMaster';
+const USER_AGENT = `RepMaster-data-build/1.0 (${CONTACT}; chess opening trainer, offline data build) node/${process.versions.node}`;
 const PAUSE_MS = Number(process.env.WIKI_PAUSE_MS ?? 700);
 const limitArg = process.argv.indexOf('--limit');
 const LIMIT = limitArg > 0 ? Number(process.argv[limitArg + 1]) : Infinity;

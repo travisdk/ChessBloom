@@ -30,7 +30,7 @@ Rules:
 
 ## Licens og andres kode
 
-ChessBloom er AGPL-3.0-only. Derfor:
+RepMaster er AGPL-3.0-only. Derfor:
 
 - Læs, klon eller port aldrig kildekode fra andre projekter for at genskabe deres funktionalitet. Brug kun offentligt dokumenterede formater og API'er og biblioteker, der står i package.json.
 - Tilføj aldrig understøttelse af nye filformater, nye eksterne tjenester eller nye afhængigheder, som opgaven ikke udtrykkeligt beder om. Spørg først, og beskriv licensen.

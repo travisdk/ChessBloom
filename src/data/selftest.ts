@@ -4,7 +4,7 @@ import { WorkerTransport } from './stockfishWorker';
 const MATE_IN_ONE = '6k1/5ppp/8/8/8/8/5PPP/RR4K1 w - - 0 1';
 
 /**
- * `chessbloom --engine-selftest` (desktop app only): run the bundled engine on a mate in one, report, exit.
+ * `repmaster --engine-selftest` (desktop app only): run the bundled engine on a mate in one, report, exit.
  * Returns true when it took over (the process exits afterwards).
  */
 export async function runEngineSelftestIfRequested(): Promise<boolean> {

@@ -128,7 +128,7 @@ jobs:
           cat SHA256SUMS
       - uses: actions/upload-artifact@v7
         with:
-          name: chessbloom-packages
+          name: repmaster-packages
           path: packages/
           if-no-files-found: error
           retention-days: 30

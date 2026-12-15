@@ -41,7 +41,7 @@ interface TestConfig {
   /** Replace the chess engine with a scripted one (deterministic end-to-end tests). */
   engineMock?: (fen: string, opts?: AnalyseOptions) => Analysis;
 }
-const testConfig = (): TestConfig | undefined => (window as unknown as { __CHESSBLOOM_TEST__?: TestConfig }).__CHESSBLOOM_TEST__;
+const testConfig = (): TestConfig | undefined => (window as unknown as { __REPMASTER_TEST__?: TestConfig }).__REPMASTER_TEST__;
 
 export function App({ repos, catalog, initial }: { repos: Repos; catalog: Catalog; initial: Settings }) {
   const [settings, setSettings] = useState(initial);
@@ -131,7 +131,7 @@ export function App({ repos, catalog, initial }: { repos: Repos; catalog: Catalo
   const t = useMemo(() => makeT(settings.language), [settings.language]);
   useEffect(() => {
     // test-only: open a screen directly (e.g. a long game) without playing it out by hand
-    if (testConfig()) (window as unknown as { __chessbloom?: unknown }).__chessbloom = { repos, bump, go };
+    if (testConfig()) (window as unknown as { __repmaster?: unknown }).__repmaster = { repos, bump, go };
   }, [repos, bump, go]);
   setSoundEnabled(settings.sound);
 
@@ -205,7 +205,7 @@ export function App({ repos, catalog, initial }: { repos: Repos; catalog: Catalo
       <div className={`app theme-${settings.boardTheme} pieces-${settings.pieceSet}`}>
         <header className="topbar">
           <button className="brand" onClick={() => go({ name: 'home' })} aria-label={APP_NAME}>
-            <LogoMark size={54} /> {APP_NAME}
+            <LogoMark size={24} /> {APP_NAME}
           </button>
           <TopNav />
           {stack.length > 1 && (

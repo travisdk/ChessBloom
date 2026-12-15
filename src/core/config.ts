@@ -1,11 +1,11 @@
 // Single place for the app's working name and tunable constants.
-export const APP_NAME = 'ChessBloom';
+export const APP_NAME = 'RepMaster';
 
 /**
  * Raw URL of curated-authors.json, fetched only when the user asks for an updated list (Settings). It points at a git
  * tag, not at main: the tag is moved when the list is updated (see README, "Curated authors").
  */
-export const CURATED_AUTHORS_URL = 'https://raw.githubusercontent.com/travisdk/ChessBloom/authors-v3/src/data/curated-authors.json';
+export const CURATED_AUTHORS_URL = 'https://raw.githubusercontent.com/travisdk/RepMaster/authors-v3/src/data/curated-authors.json';
 
 export const LICHESS_BASE = 'https://lichess.org';
 export const LICHESS_EXPLORER = 'https://explorer.lichess.ovh';

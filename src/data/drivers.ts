@@ -5,7 +5,7 @@ export const isTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS
 /** Production driver: Tauri's official SQL plugin (SQLite file in the app data folder). */
 export async function openTauriDriver(): Promise<SqlDriver> {
   const { default: Database } = await import('@tauri-apps/plugin-sql');
-  const db = await Database.load('sqlite:chessbloom.db');
+  const db = await Database.load('sqlite:repmaster.db');
   return {
     async execute(sql, params = []) {
       const r = await db.execute(sql, params);
@@ -21,7 +21,7 @@ export async function openTauriDriver(): Promise<SqlDriver> {
  * Browser-only driver (sql.js, in memory with best-effort persistence in localStorage).
  * Used for `pnpm dev` in a plain browser and for Playwright; the desktop app never uses it.
  */
-export async function openBrowserDriver(persistKey = 'chessbloom-db'): Promise<SqlDriver> {
+export async function openBrowserDriver(persistKey = 'repmaster-db'): Promise<SqlDriver> {
   const initSqlJs = (await import('sql.js')).default;
   const wasm = (await import('sql.js/dist/sql-wasm.wasm?url')).default;
   const SQL = await initSqlJs({ locateFile: () => wasm });

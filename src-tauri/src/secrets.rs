@@ -2,9 +2,9 @@
 //! Windows, Keychain on macOS). Errors are returned as plain strings so the UI can fall back to
 //! local app data when no keychain is available.
 
-use crate::migrate::OLD_KEYCHAIN_SERVICE;
+use crate::migrate::OLD_KEYCHAIN_SERVICES;
 
-const SERVICE: &str = "dk.henrikjuhl.chessbloom";
+const SERVICE: &str = "dk.henrikjuhl.repmaster";
 
 fn entry_in(service: &str, key: &str) -> Result<keyring::Entry, String> {
     keyring::Entry::new(service, key).map_err(|e| e.to_string())
@@ -14,7 +14,12 @@ fn entry(key: &str) -> Result<keyring::Entry, String> {
     entry_in(SERVICE, key)
 }
 
-/// Moves a secret saved before the app was renamed to the new name. The old one is removed only when the new one is
+/// The first of `services` (newest first) that has a secret under `read`'s key.
+fn first_old(services: &[&str], read: impl Fn(&str) -> Option<String>) -> Option<String> {
+    services.iter().find_map(|&service| read(service))
+}
+
+/// Moves a secret saved under an earlier name to the new name. The old ones are removed only when the new one is
 /// saved. Any problem just means there is no secret: the user signs in again, without an error message.
 fn adopt(read_old: impl FnOnce() -> Option<String>, save_new: impl FnOnce(&str) -> bool, delete_old: impl FnOnce()) -> Option<String> {
     let value = read_old()?;
@@ -25,9 +30,12 @@ fn adopt(read_old: impl FnOnce() -> Option<String>, save_new: impl FnOnce(&str) 
     Some(value)
 }
 
+/// Removes the secret under `key` from every earlier name.
 fn delete_old(key: &str) {
-    if let Ok(old) = entry_in(OLD_KEYCHAIN_SERVICE, key) {
-        let _ = old.delete_credential();
+    for service in OLD_KEYCHAIN_SERVICES {
+        if let Ok(old) = entry_in(service, key) {
+            let _ = old.delete_credential();
+        }
     }
 }
 
@@ -36,7 +44,7 @@ pub fn secret_get(key: String) -> Result<Option<String>, String> {
     match entry(&key)?.get_password() {
         Ok(v) => Ok(Some(v)),
         Err(keyring::Error::NoEntry) => Ok(adopt(
-            || entry_in(OLD_KEYCHAIN_SERVICE, &key).ok()?.get_password().ok(),
+            || first_old(&OLD_KEYCHAIN_SERVICES, |service| entry_in(service, &key).ok()?.get_password().ok()),
             |value| entry(&key).is_ok_and(|new| new.set_password(value).is_ok()),
             || delete_old(&key),
         )),
@@ -66,7 +74,7 @@ mod tests {
     #[test]
     #[ignore]
     fn keychain_roundtrip() {
-        let key = "chessbloom-test-roundtrip".to_string();
+        let key = "repmaster-test-roundtrip".to_string();
         secret_set(key.clone(), "v1".into()).unwrap();
         assert_eq!(secret_get(key.clone()).unwrap().as_deref(), Some("v1"));
         secret_delete(key.clone()).unwrap();
@@ -83,6 +91,15 @@ mod tests {
     }
 
     #[test]
+    fn the_newest_earlier_name_with_a_secret_is_the_one_used() {
+        let stored = [("second", "older"), ("third", "oldest")];
+        let read = |service: &str| stored.iter().find(|(s, _)| *s == service).map(|(_, v)| v.to_string());
+        assert_eq!(first_old(&["first", "second", "third"], read).as_deref(), Some("older"));
+        assert_eq!(first_old(&["third", "second"], read).as_deref(), Some("oldest"));
+        assert_eq!(first_old(&["first"], read), None);
+    }
+
+    #[test]
     fn nothing_is_removed_when_there_is_no_old_secret_or_it_cannot_be_saved() {
         let mut removed = false;
         assert_eq!(adopt(|| None, |_| true, || removed = true), None);
@@ -94,11 +111,11 @@ mod tests {
     #[test]
     #[ignore]
     fn keychain_moves_an_old_secret() {
-        let key = "chessbloom-test-adopt".to_string();
+        let key = "repmaster-test-adopt".to_string();
         secret_delete(key.clone()).unwrap();
-        entry_in(OLD_KEYCHAIN_SERVICE, &key).unwrap().set_password("v1").unwrap();
+        entry_in(OLD_KEYCHAIN_SERVICES[0], &key).unwrap().set_password("v1").unwrap();
         assert_eq!(secret_get(key.clone()).unwrap().as_deref(), Some("v1"));
-        assert!(entry_in(OLD_KEYCHAIN_SERVICE, &key).unwrap().get_password().is_err());
+        assert!(entry_in(OLD_KEYCHAIN_SERVICES[0], &key).unwrap().get_password().is_err());
         secret_delete(key).unwrap();
     }
 }

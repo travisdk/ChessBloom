@@ -77,7 +77,7 @@ test('a game at level 800 as Black from one of my openings: the opponent follows
   await page.getByTestId('oc-card').click();
   await expect(page.getByTestId('oc-done')).toBeVisible();
   const due = await page.evaluate(async () => {
-    const z = (window as unknown as { __chessbloom: { repos: { db: { select<T>(s: string): Promise<T[]> } } } }).__chessbloom;
+    const z = (window as unknown as { __repmaster: { repos: { db: { select<T>(s: string): Promise<T[]> } } } }).__repmaster;
     return (await z.repos.db.select<{ due: number }>('SELECT due FROM review_card'))[0]?.due ?? Infinity;
   });
   expect(due).toBeLessThanOrEqual(Date.now()); // it comes up in Drill now
@@ -177,7 +177,7 @@ test('a game the opponent left my repertoire in: "Build on from here" puts the r
   await expect(page.getByTestId('play-setup')).toBeVisible();
   // a finished game is put in the list (as if it had been played): the opponent answered 2...Nf6
   await page.evaluate(async () => {
-    const z = (window as unknown as { __chessbloom: { repos: { games: { add(g: unknown): Promise<number> } }; bump: () => void } }).__chessbloom;
+    const z = (window as unknown as { __repmaster: { repos: { games: { add(g: unknown): Promise<number> } }; bump: () => void } }).__repmaster;
     await z.repos.games.add({
       playedAt: Date.now(),
       level: 1000,
@@ -204,7 +204,7 @@ test('the review marks my slips with ?! ? ??, shows what was better, and the ope
   await expect(page.getByTestId('play-setup')).toBeVisible();
   // a game that was played (put in the list): 4.Nxe5? loses a knight, and my repertoire had 4.c3
   await page.evaluate(async () => {
-    const z = (window as unknown as { __chessbloom: { repos: { games: { add(g: unknown): Promise<number> } }; bump: () => void } }).__chessbloom;
+    const z = (window as unknown as { __repmaster: { repos: { games: { add(g: unknown): Promise<number> } }; bump: () => void } }).__repmaster;
     await z.repos.games.add({
       playedAt: Date.now(),
       level: 1200,

@@ -1,23 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#FFFFFF"/>
-  <g transform="translate(256 256) scale(1.1) translate(-256 -256)">
-    <g transform="translate(0 -13)">
-    <rect x="156" y="282" width="100" height="100" fill="#2E5E4E"/>
-    <rect x="256" y="282" width="100" height="100" fill="#A9C9A4"/>
-    <rect x="156" y="382" width="100" height="100" fill="#A9C9A4"/>
-    <rect x="256" y="382" width="100" height="100" fill="#2E5E4E"/>
-    <path d="M256 384 C 296 318 216 226 256 150" stroke="#F4EEDF" stroke-width="32" fill="none" stroke-linecap="round"/>
-    <path d="M256 384 C 296 318 216 226 256 150" stroke="#3F8A5F" stroke-width="18" fill="none" stroke-linecap="round"/>
-    <path d="M254 262 C 206 266.8 172.4 240.4 160.4 199.6 C 206 194.8 242 218.8 254 262 Z" fill="#3F8A5F"/>
-    <path d="M250 248 C 295.6 250.4 326.8 226.4 338.8 188 C 295.6 183.2 262 207.2 250 248 Z" fill="#3F8A5F"/>
-    <g fill="#E6A516">
-      <circle cx="256" cy="86" r="30"/>
-      <circle cx="286.4" cy="108.1" r="30"/>
-      <circle cx="274.8" cy="143.9" r="30"/>
-      <circle cx="237.2" cy="143.9" r="30"/>
-      <circle cx="225.6" cy="108.1" r="30"/>
-    </g>
-    <circle cx="256" cy="118" r="20" fill="#2E5E4E"/>
-    </g>
+  <defs><clipPath id="r"><rect width="512" height="512" rx="112"/></clipPath></defs>
+  <g clip-path="url(#r)">
+    <rect x="0" y="0" width="256" height="256" fill="#F4EEDF"/>
+    <rect x="256" y="0" width="256" height="256" fill="#2E5E4E"/>
+    <rect x="0" y="256" width="256" height="256" fill="#2E5E4E"/>
+    <rect x="256" y="256" width="256" height="256" fill="#F4EEDF"/>
+  </g>
+  <g stroke="#2E5E4E" stroke-width="36" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M80 190 L80 68 L142 68 C 194 68 194 134 142 134 L80 134 M132 134 L184 190"/>
+    <path d="M308 440 L308 326 L384 398 L460 326 L460 440"/>
   </g>
 </svg>

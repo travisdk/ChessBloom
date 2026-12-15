@@ -33,7 +33,7 @@ const EXPLORER_JSON = JSON.stringify({
 /** Mock everything that would leave the machine: Lichess API, explorer, GitHub raw. */
 export async function mockNetwork(page: Page, mocks: Mocks = { explorer: 'auth', requests: [] }) {
   await page.addInitScript((cfg) => {
-    (window as unknown as { __CHESSBLOOM_TEST__: unknown }).__CHESSBLOOM_TEST__ = cfg;
+    (window as unknown as { __REPMASTER_TEST__: unknown }).__REPMASTER_TEST__ = cfg;
   }, TEST_CONFIG);
   const cors = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'last-modified' };
   const preflight = { 'access-control-allow-headers': 'authorization,content-type,accept', 'access-control-allow-methods': 'GET,HEAD,POST,DELETE' };
@@ -152,8 +152,8 @@ export interface EngineScript {
 /** Replace the chess engine in the page with a scripted one, so end-to-end tests do not depend on engine strength. */
 export async function mockEngine(page: Page, script: EngineScript) {
   await page.addInitScript((cfg) => {
-    const w = window as unknown as { __CHESSBLOOM_TEST__: Record<string, unknown> };
-    w.__CHESSBLOOM_TEST__.engineMock = (fen: string, opts?: { searchMoves?: string[] }) => {
+    const w = window as unknown as { __REPMASTER_TEST__: Record<string, unknown> };
+    w.__REPMASTER_TEST__.engineMock = (fen: string, opts?: { searchMoves?: string[] }) => {
       const c = cfg.byFen[fen.split(' ').slice(0, 4).join(' ')];
       const pv = c ? c.pv : [(opts && opts.searchMoves && opts.searchMoves[0]) || 'a2a3'];
       const score = c && c.mate !== undefined ? { mate: c.mate } : { cp: c ? (c.cp ?? 0) : (cfg.fallbackCp ?? 20) };

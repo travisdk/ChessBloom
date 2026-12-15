@@ -17,7 +17,7 @@ pickers, streams, performance of the app with its real database).
   ```
 
 - `pnpm dev` running in another terminal (the app and the probes load `http://127.0.0.1:1420`)
-- for `tauri-real-pick.sh`: the debug binary, built once with `pnpm tauri dev` (it ends up in `src-tauri/target/debug/chessbloom`)
+- for `tauri-real-pick.sh`: the debug binary, built once with `pnpm tauri dev` (it ends up in `src-tauri/target/debug/repmaster`)
 
 Nothing here is a dependency of the project. The scripts use their own empty data folder (`XDG_DATA_HOME`), so your own
 data is never touched.

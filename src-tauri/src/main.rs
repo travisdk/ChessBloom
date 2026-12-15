@@ -1,5 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    chessbloom_lib::run()
+    repmaster_lib::run()
 }

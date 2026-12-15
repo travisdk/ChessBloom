@@ -39,10 +39,10 @@ function gameOf(n: number, seed = 7): { ucis: string[]; sans: string[]; fen: str
   return { ucis, sans, fen };
 }
 
-type Win = { __chessbloom: { go(r: Route): void } };
+type Win = { __repmaster: { go(r: Route): void } };
 async function open(page: Page, r: Route) {
-  await page.waitForFunction(() => !!(window as unknown as { __chessbloom?: unknown }).__chessbloom);
-  await page.evaluate((route) => (window as unknown as Win).__chessbloom.go(route), r);
+  await page.waitForFunction(() => !!(window as unknown as { __repmaster?: unknown }).__repmaster);
+  await page.evaluate((route) => (window as unknown as Win).__repmaster.go(route), r);
 }
 
 /** The columns and rows of the list, as measured on the screen. */
