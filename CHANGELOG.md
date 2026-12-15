@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-beta.5
+
+- The Linux `.deb` and `.rpm` launcher entry points to the app icon with its full path, so the icon shows in the
+  application menu without depending on the icon theme cache. No other changes compared with 1.0.0-beta.4.
+
 ## 1.0.0-beta.4
 
 - No changes to the app compared with 1.0.0-beta.3. A new build to test the packages and the CI.
