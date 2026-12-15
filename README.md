@@ -8,7 +8,7 @@ Chess repertoire trainer
 
 [![CI](https://github.com/travisdk/RepMaster/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/travisdk/RepMaster/actions/workflows/ci.yml)
 
-**Version 1.0 beta 3 · work in progress.** More features will be added along the way.
+**Version 1.0 beta 4 · work in progress.** More features will be added along the way.
 
 A free, open source chess opening trainer (Tauri 2 + React + TypeScript, AGPL-3.0).
 
@@ -181,7 +181,7 @@ The app suggests a short list of Lichess study authors (`src/data/curated-author
 ## Linux packages
 
 `pnpm tauri build` produces `.deb`, `.rpm`, an AppImage and a pacman package. **On Debian, Ubuntu and
-Linux Mint the `.deb` is recommended** (`sudo apt install ./repmaster_1.0.0-beta.3_amd64.deb`).
+Linux Mint the `.deb` is recommended** (`sudo apt install ./repmaster_1.0.0-beta.4_amd64.deb`).
 
 ### Which Linux versions
 
@@ -217,9 +217,9 @@ workflow *Build packages* (`.github/workflows/build.yml`) is started by hand (`g
 and builds `.deb`, `.rpm`, AppImage and a Windows installer (NSIS, `.exe`), with one `SHA256SUMS` for all of them. Nothing
 is released or signed; the files are kept as a workflow artifact for 30 days.
 
-For the version 1.0.0-beta.3 the files are `repmaster_1.0.0-beta.3_amd64.deb`, `repmaster-1.0.0-beta.3-1.x86_64.rpm`,
-`repmaster_1.0.0-beta.3_amd64.AppImage` and `RepMaster_1.0.0-beta.3_x64-setup.exe`. The version inside the `.deb` is
-`1.0.0~beta.3` and inside the `.rpm` `1.0.0~beta.3`, so both sort before 1.0.0. An MSI is not built: it allows only numeric
+For the version 1.0.0-beta.4 the files are `repmaster_1.0.0-beta.4_amd64.deb`, `repmaster-1.0.0-beta.4-1.x86_64.rpm`,
+`repmaster_1.0.0-beta.4_amd64.AppImage` and `RepMaster_1.0.0-beta.4_x64-setup.exe`. The version inside the `.deb` is
+`1.0.0~beta.4` and inside the `.rpm` `1.0.0~beta.4`, so both sort before 1.0.0. An MSI is not built: it allows only numeric
 pre-release labels.
 
 ```

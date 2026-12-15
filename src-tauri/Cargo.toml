@@ -1,6 +1,6 @@
 [package]
 name = "repmaster"
-version = "1.0.0-beta.3"
+version = "1.0.0-beta.4"
 description = "Chess repertoire trainer"
 license = "AGPL-3.0-only"
 edition = "2021"
